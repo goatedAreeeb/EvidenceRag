@@ -1,0 +1,203 @@
+{
+  "artifact_hashes": {
+    "rankings.jsonl": "157c0aa460ba84d05b92e8facc7f9167cb2807cc93283385ab21881f2373483d"
+  },
+  "code_sha256": "9230a461a379c8f2a50ff230525a82d320e1b989402a79336cc251479185dc02",
+  "config_id": "19b5e93c75df539434a47bfe4c265da874d6b38ce3fce7f7c0a2533cadc1d30d",
+  "dataset_manifest_id": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.8",
+    "torch": "2.3.1+cpu",
+    "transformers": "4.41.2"
+  },
+  "experiment_id": "compare-development-20261226T142153234166Z",
+  "git_commit": null,
+  "hardware": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "index_id": "d5d4453fbcf103d22f11a616769ddd144501be27c6a46754b89ed9cebfa46cb9",
+  "index_sha256": "b181040822f22870c71b0df9e7da1c7ebf03cc50bba9c16acbc83d8b0fbd3433",
+  "lexical": {
+    "config": {
+      "b": 0.75,
+      "cutoffs": [
+        1,
+        5,
+        10,
+        50
+      ],
+      "k1": 1.2
+    },
+    "config_id": "bc4bfa50e081f86861d99255922ae2ca21ffbab0f033ef0602c3d3bda4c7cf2f",
+    "dataset_manifest_id": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+    "documents": 5183,
+    "model_or_policy_id": "bm25-positive-idf-query-tf-v1",
+    "tokenizer": "unicode-casefold-alnum-v1",
+    "tokens": 1167874,
+    "vocabulary": 35940
+  },
+  "limitations": [
+    "Sequential search with prebuilt index.",
+    "Document relevance only.",
+    "Fusion uses two independent lists. Pair scorer sees truncated text."
+  ],
+  "model_or_policy_id": {
+    "annotations": {
+      "license": "SciFact claims and annotations CC BY 4.0, S2ORC abstracts ODC-By 1.0",
+      "sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+      "url": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz"
+    },
+    "cross": {
+      "license": "Apache-2.0",
+      "model": "cross-encoder/ms-marco-TinyBERT-L2-v2",
+      "revision": "81d1926f67cb8eee2c2be17ca9f793c7c3bd20cc",
+      "sha256": "a0e7364ddf91ff7028f1102e1b91ac7a72e3db4061241bd84efe45c72c9af03a"
+    },
+    "dense": {
+      "license": "Apache-2.0",
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+    },
+    "vocab": {
+      "license": "Apache-2.0",
+      "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/vocab.txt"
+    }
+  },
+  "peak_process_rss_bytes": 529920000,
+  "project": "EvidenceRAG",
+  "results": {
+    "bm25": {
+      "failure_examples": [
+        "0",
+        "1002",
+        "1008"
+      ],
+      "metrics": {
+        "MRR@1": 0.5585464333781965,
+        "MRR@10": 0.6341440748573991,
+        "MRR@20": 0.6373902150895053,
+        "MRR@5": 0.6256393001345892,
+        "Recall@1": 0.5338043965903992,
+        "Recall@10": 0.7882234185733512,
+        "Recall@20": 0.8387393449977569,
+        "Recall@5": 0.7213324360699866,
+        "nDCG@1": 0.5585464333781965,
+        "nDCG@10": 0.6659702119871806,
+        "nDCG@20": 0.679171767932576,
+        "nDCG@5": 0.6425228948738511
+      },
+      "misses": 111,
+      "ms": {
+        "p50": 4.09810000564903,
+        "p95": 7.739800028502941
+      },
+      "rescued_bm25_misses": 0
+    },
+    "dense": {
+      "failure_examples": [
+        "10",
+        "1002",
+        "1008"
+      ],
+      "metrics": {
+        "MRR@1": 0.5154777927321669,
+        "MRR@10": 0.6111618492170307,
+        "MRR@20": 0.6143422615307259,
+        "MRR@5": 0.6044190219829516,
+        "Recall@1": 0.4908030506953791,
+        "Recall@10": 0.7719605204127411,
+        "Recall@20": 0.8264019739793629,
+        "Recall@5": 0.7133019291161956,
+        "nDCG@1": 0.5154777927321669,
+        "nDCG@10": 0.6444370450967141,
+        "nDCG@20": 0.6589551018448788,
+        "nDCG@5": 0.623920664028584
+      },
+      "misses": 124,
+      "ms": {
+        "p50": 11.371599975973368,
+        "p95": 15.376500086858869
+      },
+      "rescued_bm25_misses": 54
+    },
+    "hybrid": {
+      "failure_examples": [
+        "1002",
+        "1008",
+        "1067"
+      ],
+      "metrics": {
+        "MRR@1": 0.5437415881561238,
+        "MRR@10": 0.6485910829114053,
+        "MRR@20": 0.6515475059402586,
+        "MRR@5": 0.6381112606550017,
+        "Recall@1": 0.5211305518169582,
+        "Recall@10": 0.8350381336922388,
+        "Recall@20": 0.8804620906235979,
+        "Recall@5": 0.7539030955585463,
+        "nDCG@1": 0.5437415881561238,
+        "nDCG@10": 0.6888663905585056,
+        "nDCG@20": 0.7015732883279324,
+        "nDCG@5": 0.6613954235188808
+      },
+      "misses": 82,
+      "ms": {
+        "p50": 15.55250003002584,
+        "p95": 22.493300144560635
+      },
+      "rescued_bm25_misses": 40
+    },
+    "reranked": {
+      "failure_examples": [
+        "1002",
+        "1008",
+        "1067"
+      ],
+      "metrics": {
+        "MRR@1": 0.4697173620457604,
+        "MRR@10": 0.5743761883398488,
+        "MRR@20": 0.5807543586800651,
+        "MRR@5": 0.5630327501121575,
+        "Recall@1": 0.44104979811574696,
+        "Recall@10": 0.7780170480035892,
+        "Recall@20": 0.8804620906235979,
+        "Recall@5": 0.6923283983849261,
+        "nDCG@1": 0.4697173620457604,
+        "nDCG@10": 0.6151383501861115,
+        "nDCG@20": 0.6424355526217135,
+        "nDCG@5": 0.58630293528435
+      },
+      "misses": 82,
+      "ms": {
+        "p50": 56.81360000744462,
+        "p95": 80.89409989770502
+      },
+      "rescued_bm25_misses": 40
+    }
+  },
+  "runner_sha256": "790fce9be43cff7919723414dee02b66118b5da18a084359fc6b3315fd131aef",
+  "sample_count": 743,
+  "seed": null,
+  "settings": {
+    "batch_size": 16,
+    "budget": 20,
+    "cpu": true,
+    "cutoffs": [
+      1,
+      5,
+      10,
+      20
+    ],
+    "dense_tokens": 192,
+    "pair_tokens": 128,
+    "query_tokens": 48,
+    "rrf_constant": 60,
+    "threads": 4,
+    "version": "scifact-v1"
+  },
+  "split": "development",
+  "split_id": "d46df36432fbf1f4c1de45c01f56171d30ab5e8b61aece875d824d0626eca6eb",
+  "started_utc": "2026-12-26T14:21:53.234166+00:00",
+  "wall_seconds": 46.05784959997982
+}

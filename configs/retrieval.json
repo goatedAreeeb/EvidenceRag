@@ -1,0 +1,12 @@
+{
+  "version": "scifact-v1",
+  "dense_tokens": 192,
+  "pair_tokens": 128,
+  "query_tokens": 48,
+  "batch_size": 16,
+  "threads": 4,
+  "rrf_constant": 60,
+  "budget": 20,
+  "cutoffs": [1, 5, 10, 20],
+  "cpu": true
+}
