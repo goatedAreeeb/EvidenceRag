@@ -16,6 +16,12 @@
     "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
     "license": "Apache-2.0"
   },
+  "nli": {
+    "model": "Pankaj8922/bert-small-nli",
+    "revision": "cd578a157edb3b785730005b94dd29bafccc4e39",
+    "sha256": "ba50008343c42acccb77eeab9cf0dd1c26db76e2cbb1a226129f1bccb53e4700",
+    "license": "Apache-2.0"
+  },
   "annotations": {
     "url": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz",
     "sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",

@@ -1,6 +1,6 @@
 # EvidenceRAG — Roadmap and Implementation Backlog
 
-**Status:** Gates 1 and 2 verified. Gate 3 is next.
+**Status:** Gate 3 implemented. Routing is next.
 
 **Indicative effort:** 4–6 weeks part-time. This is an estimate for the scoped project and must be revised after hardware, data and dependency checks.
 
@@ -10,7 +10,7 @@
 | --- | --- | --- | --- | --- |
 | Gate 1 | Corpus + BM25 | None (setup) | Manifest, parser and [official train qrels baseline](../experiments/GATE_1_BM25.md) with overlap exclusions. | Verified locally |
 | Gate 2 | Dense + fusion | Gate 1 exit criteria | Embedding index, RRF, reranker and [comparison](../experiments/GATE_2_RETRIEVAL.md). | Verified on development |
-| Gate 3 | Claim verifier | Gate 2 exit criteria | Exact citations, support/contradiction/abstention and evidence schema. | Pending |
+| Gate 3 | Claim verifier | Gate 2 exit criteria | Exact citations, support, contradiction and abstention. | [Verification checks](../tests/research/test_verification.py) passed |
 | Gate 4 | Adaptive query | Gate 3 exit criteria | Routing and bounded multi-hop experiments. | Pending |
 | Gate 5 | Product | Gate 4 exit criteria | Search/claim inspector, export, invalid-citation and injection tests. | Pending |
 | Gate 6 | Research evaluation | Gate 5 exit criteria | Frozen qrels and independently judged claims, ablations, benchmark report. | Pending |

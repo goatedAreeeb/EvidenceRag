@@ -55,7 +55,8 @@ class Settings:
 
     @property
     def identity(self) -> str:
-        return fingerprint([asdict(self), ASSETS, "mean-pool-cosine-v1"])
+        retrieval_assets = {k: ASSETS[k] for k in ("dense", "cross", "annotations", "vocab")}
+        return fingerprint([asdict(self), retrieval_assets, "mean-pool-cosine-v1"])
 
 
 def encoder(kind: str) -> BertModel | BertForSequenceClassification:
@@ -63,16 +64,24 @@ def encoder(kind: str) -> BertModel | BertForSequenceClassification:
     width, heads, layers, cls = {
         "dense": (384, 12, 6, BertModel),
         "cross": (128, 2, 2, BertForSequenceClassification),
+        "nli": (512, 8, 4, BertForSequenceClassification),
     }[kind]
     config = BertConfig(
         hidden_size=width,
         num_hidden_layers=layers,
         num_attention_heads=heads,
         intermediate_size=4 * width,
-        num_labels=1,
+        num_labels=3 if kind == "nli" else 1,
     )
     model = cls(config)
     state = load_file(str(asset(kind)))
+    if kind == "nli":
+        state = {
+            k.replace("LayerNorm.gamma", "LayerNorm.weight").replace(
+                "LayerNorm.beta", "LayerNorm.bias"
+            ): v
+            for k, v in state.items()
+        }
     # Legacy transformers saved this constant buffer. Current BERT constructs it internally.
     key = ("bert." if kind == "cross" else "") + "embeddings.position_ids"
     if key in state and not torch.equal(state.pop(key), torch.arange(512).unsqueeze(0)):

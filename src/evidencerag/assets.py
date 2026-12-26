@@ -15,6 +15,7 @@ MODELS = Path("artifacts/models")
 PATHS = {
     "dense": MODELS / "dense/model.safetensors",
     "cross": MODELS / "cross/model.safetensors",
+    "nli": MODELS / "nli/model.safetensors",
     "vocab": MODELS / "vocab.txt",
     "annotations": Path("data/raw/scifact-labels.tar.gz"),
 }
