@@ -1,0 +1,12 @@
+{
+  "name": "fixture",
+  "source": "repo:tests/fixtures/mini",
+  "retrieved": "2026-12-25",
+  "license": "Original synthetic fixtures for EvidenceRAG tests",
+  "files": {
+    "corpus.jsonl": "32fc7a900eb65b8198e5111e94e4199620b0cc1c8e880deb51c6b7adc4281696",
+    "queries.jsonl": "41e590124cb1a5c8a57e4ffb151c83fddd63364a0c650cfcd62920c89fd8d8d7",
+    "qrels/train.tsv": "4e16da0b9e46ad4ba2796c373a1990b3f2f2fa1aba77c5f82c80f29733f64def",
+    "qrels/test.tsv": "19e70c0c9b3b0a84788e096559240b4dd1f44b0b95d11249df664f1955172351"
+  }
+}

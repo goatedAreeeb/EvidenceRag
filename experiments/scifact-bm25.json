@@ -1,0 +1,90 @@
+{
+  "artifact_hashes": {
+    "index.json": "e7a202f88581628e59cb295a55cb3f00a9aa4ef6fde675eb3bb77c5c1c3ed8af",
+    "manifest.json": "f9f3d88861a5413e0b69ef24d15c70c5426276813a5b496c89d7494960e2a9a4",
+    "measurements.jsonl": "8cec0cb96ad126719f5404f56e81c9821fca64060f1455f0fd850c672f456784",
+    "rankings.jsonl": "37e252cb823186964b39fd1d5a6eeff61cf75d416478e3bb13f3c8a964bcb2d2",
+    "spans.jsonl": "72538ccc984db7ec26b7949b600b03795687e4f8860eb548f95376891006dcd7"
+  },
+  "code_sha256": "7a084fc201376661753cf7814fa8f43733c32fe5868986683e2c44755b86822b",
+  "config_id": "bc4bfa50e081f86861d99255922ae2ca21ffbab0f033ef0602c3d3bda4c7cf2f",
+  "dataset": "scifact",
+  "dataset_manifest_id": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+  "environment": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.8"
+  },
+  "experiment_id": "scifact-20261225T163340877890Z-bc4bfa50e0",
+  "failure_examples": [
+    {
+      "missing_documents": [
+        "31715818"
+      ],
+      "query_id": "0",
+      "reason": "incomplete_recall",
+      "top_document": "10608397"
+    },
+    {
+      "missing_documents": [
+        "13639330"
+      ],
+      "query_id": "1002",
+      "reason": "incomplete_recall",
+      "top_document": "24624992"
+    },
+    {
+      "missing_documents": [
+        "2547636"
+      ],
+      "query_id": "1008",
+      "reason": "incomplete_recall",
+      "top_document": "32927401"
+    }
+  ],
+  "git_commit": null,
+  "hardware": {
+    "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+    "device": "cpu",
+    "logical_cpus": 16,
+    "workers": 1
+  },
+  "limitations": [
+    "Development only. Relevance is not entailment.",
+    "Deterministic lexical scoring. No training or random sampling.",
+    "Single-process search times exclude indexing, scoring against qrels and I/O."
+  ],
+  "metrics": {
+    "MRR@1": 0.5585464333781965,
+    "MRR@10": 0.6341440748573991,
+    "MRR@5": 0.6256393001345892,
+    "MRR@50": 0.6385018809061466,
+    "Recall@1": 0.5338043965903992,
+    "Recall@10": 0.7882234185733512,
+    "Recall@5": 0.7213324360699866,
+    "Recall@50": 0.8760206370569764,
+    "nDCG@1": 0.5585464333781965,
+    "nDCG@10": 0.6659702119871806,
+    "nDCG@5": 0.6425228948738511,
+    "nDCG@50": 0.6870316740739968
+  },
+  "model_or_policy_id": "bm25-positive-idf-query-tf-v1",
+  "ordered_ids_sha256": "3b80ee42c81ed04cfa82d367dad741057070bda88e461f77ff4d8829e90e515c",
+  "peak_process_rss_bytes": 123326464,
+  "project": "EvidenceRAG",
+  "queries_below_full_recall_at_budget": 101,
+  "query_tokens": 9392,
+  "sample_count": 743,
+  "search_ms": {
+    "p50": 3.0357,
+    "p95": 5.8327
+  },
+  "seed": null,
+  "split": "development",
+  "split_id": "11f95be4ad8a28259b15edb715b52bb58146d822f0110f8a72d6f7750fc9b115",
+  "started_utc": "2026-12-25T16:33:40.877890+00:00",
+  "timing_ms": {
+    "index_build": 749.2168000899255,
+    "ingest": 645.2013999223709,
+    "pipeline_through_hashing": 4024.187700008042
+  }
+}

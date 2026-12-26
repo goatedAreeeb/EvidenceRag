@@ -1,0 +1,27 @@
+name: Offline retrieval checks
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  fixture:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: python -m pip install -r requirements-dev.txt
+      - run: uv sync --offline --locked
+      - run: ruff format --check src tests eval
+      - run: ruff check src tests eval
+      - run: uv run --offline --locked python -m unittest discover -s tests -v
+      - run: uv run --offline --locked evidencerag benchmark

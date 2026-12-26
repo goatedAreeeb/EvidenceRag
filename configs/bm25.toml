@@ -1,0 +1,4 @@
+# Gate 1 development baseline. The last cutoff is the candidate budget.
+k1 = 1.2
+b = 0.75
+cutoffs = [1, 5, 10, 50]
