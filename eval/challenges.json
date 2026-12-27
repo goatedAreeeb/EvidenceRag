@@ -1,0 +1,20 @@
+{
+  "documents": [
+    ["a", "Aster observatory", "The red telescope is located at Aster observatory."],
+    ["b", "Aster observatory power", "Aster observatory uses solar power."],
+    ["c", "Birch observatory power", "Birch observatory uses wind power."],
+    ["d", "Birch observatory", "The blue telescope is located at Birch observatory."],
+    ["e", "Lake survey A", "The lake was frozen in March."],
+    ["f", "Lake survey B", "The lake was not frozen in March."],
+    ["g", "River survey A", "The river flooded in June."],
+    ["h", "River survey B", "The river did not flood in June."]
+  ],
+  "hops": [
+    ["red telescope then power", "a", "b"],
+    ["blue telescope then power", "d", "c"]
+  ],
+  "conflicts": [
+    ["The lake was frozen in March.", "e", "f"],
+    ["The river flooded in June.", "g", "h"]
+  ]
+}
