@@ -67,8 +67,14 @@ class Engine:
             )
             records = [
                 {
-                    "input_ids": tokenizer.build_inputs_with_special_tokens(q, p),
-                    "token_type_ids": tokenizer.create_token_type_ids_from_sequences(q, p),
+                    "input_ids": [
+                        tokenizer.cls_token_id,
+                        *q,
+                        tokenizer.sep_token_id,
+                        *p,
+                        tokenizer.sep_token_id,
+                    ],
+                    "token_type_ids": [0] * (len(q) + 2) + [1] * (len(p) + 1),
                 }
                 for p in pairs.input_ids
             ]

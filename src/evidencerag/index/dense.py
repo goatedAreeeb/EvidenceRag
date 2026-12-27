@@ -96,7 +96,10 @@ class Dense:
         self.docs = tuple(dataset.passages.values())
         self.manifest_id = dataset.manifest_id
         torch.set_num_threads(settings.threads)
-        self.tokenizer = BertTokenizerFast(vocab_file=str(asset("vocab")), do_lower_case=True)
+        # The first positional argument is the BERT vocabulary in Transformers 4 and 5.
+        self.tokenizer = BertTokenizerFast(str(asset("vocab")), do_lower_case=True)
+        if len(self.tokenizer) != 30522 or self.tokenizer.encode("the") != [101, 1996, 102]:
+            raise ValidationError("Incompatible BERT tokenizer.")
         self.model = encoder("dense")
         self.index_id = fingerprint(
             [dataset.manifest_id, settings.identity, [p.span_id for p in self.docs]]

@@ -9,6 +9,7 @@ on:
       - "data/manifests/**"
       - "configs/**"
       - "requirements-research.txt"
+      - "requirements-app.txt"
       - ".github/workflows/viewer.yml"
   workflow_dispatch:
 
@@ -31,8 +32,8 @@ jobs:
       - uses: actions/setup-python@v6
         with:
           python-version-file: .python-version
-      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.3.1
-      - run: python -m pip install -r requirements-research.txt playwright==1.55.0
+      - run: python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.16.0
+      - run: python -m pip install -r requirements-app.txt playwright==1.55.0
       - run: python -m pip check
       - name: Acquire verified weights and vocabulary for synthetic corpus
         run: |
@@ -47,21 +48,21 @@ jobs:
           path: artifacts/viewer-*.png
           if-no-files-found: error
           retention-days: 30
-      - name: Report advisories for the pinned research environment
+      - name: Check the application dependencies for advisories
         run: |
           python -m venv "$RUNNER_TEMP/audit"
           "$RUNNER_TEMP/audit/bin/python" -m pip install pip-audit==2.9.0
           status=0
-          "$RUNNER_TEMP/audit/bin/pip-audit" --no-deps --disable-pip -r requirements-research.txt -f json -o advisories.json || status=$?
+          "$RUNNER_TEMP/audit/bin/pip-audit" --no-deps --disable-pip -r requirements-app.txt -f json -o advisories.json || status=$?
           python - "$status" <<'PY'
           import json, sys
           with open("advisories.json") as f:
               rows = json.load(f)["dependencies"]
-          assert len(rows) == 10 and all("vulns" in row for row in rows)
+          assert len(rows) == 8 and all("vulns" in row for row in rows)
           findings = {row["name"]:len(row["vulns"]) for row in rows if row["vulns"]}
           print("Direct dependencies with advisory records", findings)
           if findings:
-              print("::warning::Review affected historical pins before any hosted use.")
+              raise SystemExit("Application dependency advisories need review.")
           elif int(sys.argv[1]):
               raise SystemExit("Advisory check did not complete.")
           PY
