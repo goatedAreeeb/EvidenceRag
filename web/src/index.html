@@ -31,6 +31,7 @@
 </form>
 <div class="examples" id="examples"></div>
 <p id="status" role="status"></p>
+<p class="caution" id="limits" hidden><strong>Experimental verdicts.</strong> On 300 SciFact claims, hybrid search with verification matched the reference label in 120 cases. It abstained on 261 claims. Check the original sentences before drawing conclusions.</p>
 <section id="output" hidden aria-label="Evidence report">
 <div class="reportbar"><h2 tabindex="-1" id="resultTitle">Evidence report</h2><a id="download" download>Export JSON ↓</a></div>
 <div class="columns"><div id="cards"></div><aside><h3>Retrieved papers</h3><div id="papers"></div></aside></div>
@@ -45,6 +46,21 @@
 <section id="dashboard" hidden>
 <div class="intro"><div class="eyebrow">Retrieval evaluation</div><h1>Benchmark results</h1><p>Document retrieval quality and search time on a single CPU worker.</p></div>
 <div id="runs"></div>
+<section id="quality" class="run" hidden>
+<div class="eyebrow">Claim verification · SciFact</div>
+<h2>What happened after retrieval?</h2>
+<p>The frozen hybrid system found relevant documents, but often lacked enough evidence to choose a verdict. Of 36 directional answers, 17 matched the reference stance. Three more reports showed conflicting evidence.</p>
+<table>
+<caption>Hybrid verdicts against human annotations · 300 claims</caption>
+<thead><tr><th>Reference</th><th>Support</th><th>Contradiction</th><th>Insufficient</th><th>Conflict</th></tr></thead>
+<tbody>
+<tr><th scope="row">Support</th><td>9</td><td>8</td><td>105</td><td>2</td></tr>
+<tr><th scope="row">Contradiction</th><td>2</td><td>8</td><td>53</td><td>1</td></tr>
+<tr><th scope="row">Insufficient</th><td>3</td><td>6</td><td>103</td><td>0</td></tr>
+</tbody>
+</table>
+<small>Frozen reference run · Hybrid retrieval, 20 candidates, 0.80 verification threshold. Overall accuracy includes correct abstentions.</small>
+</section>
 </section>
 <footer>EvidenceRAG &nbsp; · &nbsp; Local research tool. Model scores are uncalibrated. Read the cited text before relying on a result.</footer>
 </main>

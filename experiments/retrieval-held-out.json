@@ -1,0 +1,193 @@
+{
+  "artifact_hashes": {
+    "rankings.jsonl": "edb46265d32c7bb0d663e36d7d76e605c626cbfdd8dae8ab506b7c4d7cdde7ba"
+  },
+  "code_sha256": "aeaf2bf66559438be3b7ae7eba8e9f7255c6cfa28b11b216732f6cb09210a803",
+  "config_id": "19b5e93c75df539434a47bfe4c265da874d6b38ce3fce7f7c0a2533cadc1d30d",
+  "dataset_manifest_id": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+  "environment": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.8",
+    "torch": "2.3.1+cpu",
+    "transformers": "4.41.2"
+  },
+  "experiment_id": "compare-held-out-20261227T045709749544Z",
+  "git_commit": null,
+  "hardware": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "index_id": "d5d4453fbcf103d22f11a616769ddd144501be27c6a46754b89ed9cebfa46cb9",
+  "index_sha256": "b181040822f22870c71b0df9e7da1c7ebf03cc50bba9c16acbc83d8b0fbd3433",
+  "lexical": {
+    "config": {
+      "b": 0.75,
+      "cutoffs": [
+        1,
+        5,
+        10,
+        50
+      ],
+      "k1": 1.2
+    },
+    "config_id": "bc4bfa50e081f86861d99255922ae2ca21ffbab0f033ef0602c3d3bda4c7cf2f",
+    "dataset_manifest_id": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+    "documents": 5183,
+    "model_or_policy_id": "bm25-positive-idf-query-tf-v1",
+    "tokenizer": "unicode-casefold-alnum-v1",
+    "tokens": 1167874,
+    "vocabulary": 35940
+  },
+  "limitations": [
+    "Sequential search with prebuilt index.",
+    "Document relevance only.",
+    "Fusion uses two independent lists. Pair scorer sees truncated text."
+  ],
+  "model_or_policy_id": {
+    "annotations": {
+      "license": "SciFact claims and annotations CC BY 4.0, S2ORC abstracts ODC-By 1.0",
+      "sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+      "url": "https://scifact.s3-us-west-2.amazonaws.com/release/latest/data.tar.gz"
+    },
+    "cross": {
+      "license": "Apache-2.0",
+      "model": "cross-encoder/ms-marco-TinyBERT-L2-v2",
+      "revision": "81d1926f67cb8eee2c2be17ca9f793c7c3bd20cc",
+      "sha256": "a0e7364ddf91ff7028f1102e1b91ac7a72e3db4061241bd84efe45c72c9af03a"
+    },
+    "dense": {
+      "license": "Apache-2.0",
+      "model": "sentence-transformers/all-MiniLM-L6-v2",
+      "revision": "1110a243fdf4706b3f48f1d95db1a4f5529b4d41",
+      "sha256": "53aa51172d142c89d9012cce15ae4d6cc0ca6895895114379cacb4fab128d9db"
+    },
+    "nli": {
+      "license": "Apache-2.0",
+      "model": "Pankaj8922/bert-small-nli",
+      "revision": "cd578a157edb3b785730005b94dd29bafccc4e39",
+      "sha256": "ba50008343c42acccb77eeab9cf0dd1c26db76e2cbb1a226129f1bccb53e4700"
+    },
+    "vocab": {
+      "license": "Apache-2.0",
+      "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3",
+      "url": "https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2/resolve/1110a243fdf4706b3f48f1d95db1a4f5529b4d41/vocab.txt"
+    }
+  },
+  "peak_process_rss_bytes": 752099328,
+  "project": "EvidenceRAG",
+  "results": {
+    "bm25": {
+      "failure_examples": [],
+      "metrics": {
+        "MRR@1": 0.5366666666666666,
+        "MRR@10": 0.6308915343915344,
+        "MRR@20": 0.6334645969498911,
+        "MRR@5": 0.6232777777777779,
+        "Recall@1": 0.5181666666666667,
+        "Recall@10": 0.7876111111111112,
+        "Recall@20": 0.8292222222222222,
+        "Recall@5": 0.7259444444444444,
+        "nDCG@1": 0.5366666666666666,
+        "nDCG@10": 0.6634477520519494,
+        "nDCG@20": 0.6743619180356027,
+        "nDCG@5": 0.6420190035452518
+      },
+      "misses": 46,
+      "ms": {
+        "p50": 5.2634000312536955,
+        "p95": 10.004200041294098
+      },
+      "rescued_bm25_misses": 0
+    },
+    "dense": {
+      "failure_examples": [],
+      "metrics": {
+        "MRR@1": 0.5033333333333333,
+        "MRR@10": 0.602517195767196,
+        "MRR@20": 0.606431711806712,
+        "MRR@5": 0.5948888888888891,
+        "Recall@1": 0.4862222222222222,
+        "Recall@10": 0.785,
+        "Recall@20": 0.8333333333333334,
+        "Recall@5": 0.7211666666666666,
+        "nDCG@1": 0.5033333333333333,
+        "nDCG@10": 0.6443494039456266,
+        "nDCG@20": 0.6572829005517543,
+        "nDCG@5": 0.6214517991860388
+      },
+      "misses": 46,
+      "ms": {
+        "p50": 12.27499998640269,
+        "p95": 16.3880999898538
+      },
+      "rescued_bm25_misses": 24
+    },
+    "hybrid": {
+      "failure_examples": [],
+      "metrics": {
+        "MRR@1": 0.5566666666666666,
+        "MRR@10": 0.6593108465608466,
+        "MRR@20": 0.6622185188106241,
+        "MRR@5": 0.6502222222222224,
+        "Recall@1": 0.5378888888888889,
+        "Recall@10": 0.846,
+        "Recall@20": 0.8933333333333333,
+        "Recall@5": 0.7689444444444443,
+        "nDCG@1": 0.5566666666666666,
+        "nDCG@10": 0.7003399915648058,
+        "nDCG@20": 0.7128165863465229,
+        "nDCG@5": 0.6737112866021483
+      },
+      "misses": 29,
+      "ms": {
+        "p50": 17.349400091916323,
+        "p95": 25.826299912296236
+      },
+      "rescued_bm25_misses": 21
+    },
+    "reranked": {
+      "failure_examples": [],
+      "metrics": {
+        "MRR@1": 0.47,
+        "MRR@10": 0.5667235449735448,
+        "MRR@20": 0.5755518927380382,
+        "MRR@5": 0.5564999999999998,
+        "Recall@1": 0.45194444444444437,
+        "Recall@10": 0.7657222222222221,
+        "Recall@20": 0.8933333333333333,
+        "Recall@5": 0.6816111111111111,
+        "nDCG@1": 0.47,
+        "nDCG@10": 0.6106786325030615,
+        "nDCG@20": 0.6441586177058853,
+        "nDCG@5": 0.5818716346909099
+      },
+      "misses": 29,
+      "ms": {
+        "p50": 65.20290009211749,
+        "p95": 77.5842001894489
+      },
+      "rescued_bm25_misses": 21
+    }
+  },
+  "runner_sha256": "790fce9be43cff7919723414dee02b66118b5da18a084359fc6b3315fd131aef",
+  "sample_count": 300,
+  "seed": null,
+  "settings": {
+    "batch_size": 16,
+    "budget": 20,
+    "cpu": true,
+    "cutoffs": [
+      1,
+      5,
+      10,
+      20
+    ],
+    "dense_tokens": 192,
+    "pair_tokens": 128,
+    "query_tokens": 48,
+    "rrf_constant": 60,
+    "threads": 4,
+    "version": "scifact-v1"
+  },
+  "split": "held-out",
+  "split_id": "734a5ea150bcca6154149229cbc634fbe50ba5dcdc20e87fe7611e65e55c5860",
+  "started_utc": "2026-12-27T04:57:09.749544+00:00",
+  "wall_seconds": 22.586051899939775
+}

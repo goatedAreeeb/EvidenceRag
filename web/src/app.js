@@ -123,6 +123,8 @@ ui.metrics.onclick = async () => {
   ui.runs.replaceChildren(node("p","Loading measurements…"));
   try {
     const {runs} = await api("/v1/experiments");
+    ui.quality.hidden = !runs.some(run => run.split === "held-out" &&
+      run.sample_count === 300 && corpus.corpus_id === "scifact");
     ui.runs.replaceChildren();
     if (!runs.length) ui.runs.append(node("p","No saved comparison for this corpus."));
     for (const run of runs.reverse()) {
@@ -155,6 +157,7 @@ async function init() {
     ui.state.textContent = "Local · Ready";
     ui.state.className = "state ready";
     const demo = corpus.corpus_id === "fixture";
+    ui.limits.hidden = demo;
     ui.corpus.textContent = (demo ? "Synthetic fixture" : "SciFact") + " · " +
       corpus.documents.toLocaleString("en-US") + " abstracts";
     ui.examples.append(node("span","Try an example"));

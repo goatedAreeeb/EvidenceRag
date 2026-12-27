@@ -47,3 +47,27 @@ jobs:
           path: artifacts/viewer-*.png
           if-no-files-found: error
           retention-days: 30
+      - name: Report advisories for the pinned research environment
+        run: |
+          python -m venv "$RUNNER_TEMP/audit"
+          "$RUNNER_TEMP/audit/bin/python" -m pip install pip-audit==2.9.0
+          status=0
+          "$RUNNER_TEMP/audit/bin/pip-audit" --no-deps --disable-pip -r requirements-research.txt -f json -o advisories.json || status=$?
+          python - "$status" <<'PY'
+          import json, sys
+          with open("advisories.json") as f:
+              rows = json.load(f)["dependencies"]
+          assert len(rows) == 10 and all("vulns" in row for row in rows)
+          findings = {row["name"]:len(row["vulns"]) for row in rows if row["vulns"]}
+          print("Direct dependencies with advisory records", findings)
+          if findings:
+              print("::warning::Review affected historical pins before any hosted use.")
+          elif int(sys.argv[1]):
+              raise SystemExit("Advisory check did not complete.")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dependency-advisories
+          path: advisories.json
+          if-no-files-found: error
+          retention-days: 30
