@@ -1,6 +1,6 @@
 # EvidenceRAG — Roadmap and Implementation Backlog
 
-**Status:** Gate 4 verified on route fixtures. Local API and product are next.
+**Status:** Gate 5 implemented. Gate 6 is next.
 
 **Indicative effort:** 4–6 weeks part-time. This is an estimate for the scoped project and must be revised after hardware, data and dependency checks.
 
@@ -12,7 +12,7 @@
 | Gate 2 | Dense + fusion | Gate 1 exit criteria | Embedding index, RRF, reranker and [comparison](../experiments/GATE_2_RETRIEVAL.md). | Verified on development |
 | Gate 3 | Claim verifier | Gate 2 exit criteria | Exact citations, support, contradiction and abstention. | [Verification checks](../tests/research/test_verification.py) passed |
 | Gate 4 | Adaptive query | Gate 3 exit criteria | Routing and bounded multi-hop experiments. | [Four route cases](../tests/research/test_routes.py) passed |
-| Gate 5 | Product | Gate 4 exit criteria | Search/claim inspector, export, invalid-citation and injection tests. | Pending |
+| Gate 5 | Product | Gate 4 exit criteria | Search/claim inspector, export, invalid-citation and injection tests. | [API tests](../tests/research/test_api.py) passed locally. [Browser suite](../tests/browser/viewer.py) runs in CI |
 | Gate 6 | Research evaluation | Gate 5 exit criteria | Frozen qrels and independently judged claims, ablations, benchmark report. | Pending |
 
 ## Backlog
@@ -20,23 +20,22 @@
 | Issue | User story / feature | Acceptance indicator | State |
 | --- | --- | --- | --- |
 | BL-01 | Ingest authorized documents | Every indexed span resolves to a manifest record, source and hash. | Verified for SciFact and fixture |
-| BL-02 | Build lexical and vector indexes | Index metadata records corpus and model versions; query result IDs resolve to source text. | BM25 verified, vector pending |
-| BL-03 | Retrieve and fuse evidence | Same query/corpus/config yields comparable ranked runs for lexical, dense, hybrid and reranked strategies. | Not started |
-| BL-04 | Route query type | Routing reason and rewrites are logged; original query is retained. | Not started |
-| BL-05 | Verify each claim | Contradiction and abstention are explicit; relevance alone cannot imply support. | Not started |
-| BL-06 | Generate cited synthesis | Invalid IDs or unsupported citation mappings are rejected or marked unresolved. | Not started |
-| BL-07 | Inspect evidence | User can open the exact authorized text span and source metadata. | Not started |
-| BL-08 | Export evidence dossier | Export is deterministic from the stored report and preserves provenance. | Not started |
-| BL-09 | Evaluate retrieval | Machine-readable Recall@K/nDCG results, ranking files and latency are generated. | Verified for BM25 development |
-| BL-10 | Evaluate verification | Evaluation contains support precision, recall/coverage, contradictions and failure examples. | Not started |
+| BL-02 | Build lexical and vector indexes | Index metadata records corpus and model versions; query result IDs resolve to source text. | BM25 and MiniLM verified |
+| BL-03 | Retrieve and fuse evidence | Same query/corpus/config yields comparable ranked runs for lexical, dense, hybrid and reranked strategies. | Four-way comparison |
+| BL-04 | Route query type | Routing reason and rewrites are logged; original query is retained. | Route fixtures passed |
+| BL-05 | Verify each claim | Contradiction and abstention are explicit; relevance alone cannot imply support. | NLI and conflict fixtures passed |
+| BL-06 | Generate cited synthesis | Invalid IDs or unsupported citation mappings are rejected or marked unresolved. | Forgery tests passed |
+| BL-07 | Inspect evidence | User can open the exact authorized text span and source metadata. | Source resolution tested |
+| BL-08 | Export evidence dossier | Export is deterministic from the stored report and preserves provenance. | Byte-identical export tested |
+| BL-09 | Evaluate retrieval | Machine-readable Recall@K/nDCG results, ranking files and latency are generated. | All four strategies on development |
+| BL-10 | Evaluate verification | Evaluation contains support precision, recall/coverage, contradictions and failure examples. | Pending |
 
-## Gate 1 review
+## Gate 1 review (historical)
 
 - ER-F01 and ER-F09 passed for this scope. ER-F02 is partial until dense indexing is available. See [traceability](EVALUATION_AND_TEST_PLAN.md#requirements-traceability).
-- A clean CPython 3.12.8 environment passed 33 fixture tests, lint and formatting. The independent [replay](../eval/test_scifact.py) checked all document hashes and 37,150 ranked hits. The CI workflow is configured but has not run remotely.
+- A clean CPython 3.12.8 environment passed 33 fixture tests, lint and formatting. The independent [replay](../eval/test_scifact.py) checked all document hashes and 37,150 ranked hits. The fast checks now run in GitHub Actions.
 - [Reference metadata](../experiments/scifact-bm25.json) identifies the source digest, split, configuration and measured environment. Test queries were reserved. No model training, hosting or paid calls took place.
-- The starting folder lacked Git metadata. Local initialization was denied write access to `.git`. No commit or remote was created. Confirm the repo-local author for `goatedAreeeb` before any commit.
-- Next, implement a pinned dense index on the same corpus, then fusion and reranking. Compare at matched budgets before starting verification. Follow this roadmap's product and research gate order. The blueprint lists the last two deliverables in a different order. Both remain required.
+- The starting folder lacked Git metadata. Local initialization was denied write access to `.git`. The authorized GitHub connection now commits to goatedAreeeb/EvidenceRag. Follow this roadmap's product and research gate order. The blueprint lists the last two deliverables in a different order. Both remain required.
 
 ## Original Gate 1 tasks
 

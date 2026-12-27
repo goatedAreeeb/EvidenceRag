@@ -3,7 +3,7 @@
 import re
 from dataclasses import asdict, dataclass
 
-from ..core import ValidationError, query_tokens, tokens
+from ..core import MAX_QUERY, ValidationError, query_tokens, tokens
 from ..generate.dossier import extract, synthesize
 from ..retrieval.engine import Engine
 from ..verify.claims import INSTRUCTION, Finding, Verifier, terms
@@ -71,7 +71,10 @@ def answer(
     for number, (claim, k) in enumerate(zip(route.claims, route.budgets, strict=True)):
         search = claim
         if number and route.route == "multi_hop" and bridge:
-            search = f"{claim} {' '.join(bridge)}"
+            for term in bridge:
+                if len(search) + len(term) + 1 > MAX_QUERY:
+                    break
+                search += f" {term}"
             query_tokens(search)
         ranks, _ = engine.stages(search, k, strategy)
         hits = ranks[strategy]

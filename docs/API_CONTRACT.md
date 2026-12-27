@@ -1,55 +1,25 @@
-# EvidenceRAG — Proposed API Contract
+# EvidenceRAG local API v1
 
-**Status:** Proposed planning document v0.1 · implementation not yet started
+Start from the project root with `python -m evidencerag.api`. The process loads and validates one corpus and its indexes before accepting requests at http://127.0.0.1:18765. Use `--dataset fixture` for synthetic examples. The server serves its own viewer and exposes input schemas at `/openapi.json`. The [contract tests](../tests/research/test_api.py) exercise real inference.
 
-Implementation does not yet exist. These are target interfaces for Gate 1 onward. Use Pydantic/OpenAPI-generated schemas in implementation and update this document upon interface review. Keep versions and contracts stable after clients depend on them.
-
-## Endpoints
-
-| Method | Path | Input (illustrative shape) | Success response (illustrative) | Constraints |
-| --- | --- | --- | --- | --- |
-| POST | /v1/corpora/{id}/index-jobs | {manifest_version,config_id} | 202 {job_id,status} | authorized local corpus; async |
-| POST | /v1/search | {query,corpus_id,top_k,strategy} | 200 {results,stage_metrics} | bounded top_k and request length |
-| POST | /v1/answers | {query,corpus_id,evidence_budget} | 200 {report_id,claims,citations,status} | explicit insufficient-evidence status |
-| GET | /v1/evidence/{span_id} | path id | 200 {text,source,offset,version} | only corpus-authorized spans |
-| GET | /v1/reports/{report_id} | path id | 200 evidence dossier | scope reports to requester |
-| POST | /v1/eval-runs | {config_id,split_id} | 202 {run_id} | admin/developer-only benchmark job |
-
-### Common endpoints
-
-- `GET /health`: liveness only; return status and service version without secrets.
-- `GET /ready`: dependency readiness with safe status; non-ready dependency triggers HTTP 503.
-- Long jobs return a job/run identifier and safe status. Define corresponding status endpoints during implementation. Job operations support bounded timeouts and cancellation where practical.
-
-## Standard error shape
+| Method | Path | Result |
+| --- | --- | --- |
+| GET | /health | Liveness and API version |
+| GET | /ready | Loaded corpus ID, count, dataset and policy IDs, models |
+| POST | /v1/search | Ranked document and span IDs, titles, scores and cumulative stage timings in ms |
+| POST | /v1/answers | Query, routing trace, findings with citations, limitations, model revisions and report digest |
+| GET | /v1/evidence/{span_id} | Title, original text, sections, SHA-256, source URI and source version |
+| GET | /v1/reports/{report_id} | Identical report bytes for the requesting session. Add `?download=true` for attachment |
+| GET | /v1/experiments | Recorded retrieval comparisons matching the loaded manifest |
 
 ```json
-{
-  "error": {
-    "code": "VALIDATION_ERROR",
-    "message": "Input did not satisfy the request schema.",
-    "request_id": "example-request",
-    "retryable": false
-  }
-}
+{"query":"Sensors measured snow depth and wind above the tree line.","corpus_id":"fixture","strategy":"hybrid","evidence_budget":20}
 ```
 
-## HTTP behavior
+POST this example to `/v1/answers` when using the synthetic corpus. For search replace `evidence_budget` (4–20, default 20) with `top_k` (1–20, default 10). Search slices a fixed 20-candidate list. Answers split the requested budget across planned steps. Both accept `bm25`, `dense`, `hybrid` (default) and `reranked`. Use 1–2,048 characters and at most four clauses or two explicit hops. Reports have status complete, partial or abstained. Inspect individual claims for conflict, contradiction, support, insufficient evidence or a retrieval-only reason. Offsets count Unicode code points from zero, end exclusive, in title + LF + abstract. The report ID hashes the canonical JSON body before the ID is attached.
 
-| Code | Meaning |
-| --- | --- |
-| 400 | Semantically invalid request |
-| 401 / 403 | Missing authentication or disallowed operation, when access controls are configured |
-| 404 | Unknown or inaccessible identifier |
-| 409 | Conflict, duplicate operation or invalid state transition |
-| 413 | Request exceeds configured size |
-| 422 | Schema validation error |
-| 429 | Rate or request-budget limit reached |
-| 503 | Required dependency unavailable |
-| 500 | Unexpected failure; never disclose stack trace or secrets |
+## Limits and errors
 
-Validate length, type, identifiers, state and permissions. Scope private results, protect artifact endpoints from path traversal, set bounded request timeouts, and document pagination and idempotency semantics. Async status must expose failure/partial/cancelled states rather than silently completing. For compatibility-oriented endpoints, document any deviation from standard provider schemas.
+Send same-origin JSON with a known content length up to 16 KiB. Only one inference runs at a time. A 30-second response deadline does not forcibly interrupt CPU work. The server retains the 64 latest reports across all sessions in process memory. Repeat requests compute again. Report access requires an HttpOnly SameSite=Strict cookie. Closing the server clears reports. This local tool has no user accounts. Avoid shared machines, private inputs and network exposure.
 
-### Contract testing
-
-For each implemented endpoint, add schema validation for success and error, invalid IDs, limits, authorization scope, and repeat/retry behavior if applicable. Generate OpenAPI specification from code once running; do not claim the illustrative table is executable.
+Application errors contain `error.code`, `message`, `request_id` and `retryable`. Typical statuses include 403 (origin), 404 (scope or missing ID), 413 (size), 415 (media), 422 (validation), 429 (busy), 500 (internal) and 504 (timeout). Uvicorn may separately reject excess connections with 503. Missing weights or invalid indexes prevent startup. Indexing and evaluation remain explicit CLI operations to keep the held-out split and filesystem inaccessible to browser requests.

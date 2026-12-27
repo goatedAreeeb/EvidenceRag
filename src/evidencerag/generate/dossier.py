@@ -3,6 +3,7 @@
 import re
 from dataclasses import asdict
 
+from ..assets import ASSETS
 from ..core import ValidationError, fingerprint, query_tokens
 from ..verify.claims import Finding, Verifier
 
@@ -50,6 +51,11 @@ def synthesize(
         "dataset_manifest_id": verifier.data.manifest_id,
         "retrieval_id": retrieval_id,
         "verification_id": verifier.policy.identity,
+        "models": {
+            name: {field: ASSETS[name][field] for field in ("model", "revision", "sha256")}
+            for name in ("dense", "cross", "nli")
+        },
+        "verification_policy": asdict(verifier.policy),
         "query": original,
         "trace": trace,
         "claims": cards,

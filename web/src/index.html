@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EvidenceRAG · Scientific evidence explorer</title>
+<link rel="stylesheet" href="/style.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<header><div class="shell top">
+<a class="brand" href="/" aria-label="EvidenceRAG home"><svg viewBox="0 0 38 38" aria-hidden="true" width="37" height="37"><rect width="38" height="38" rx="10" fill="#126954"/><path d="M9 11h20M9 19h20M9 27h20" stroke="white" stroke-width="2"/><circle cx="15" cy="11" r="3.4" fill="#c8f297"/><circle cx="24" cy="19" r="3.4" fill="#c8f297"/><circle cx="18" cy="27" r="3.4" fill="#c8f297"/></svg>Evidence<span>RAG</span></a>
+<nav><button id="explore" aria-pressed="true">Explore</button><button id="metrics" aria-pressed="false">Benchmarks</button></nav>
+<span class="state" id="state">Connecting…</span>
+</div></header>
+<main class="shell">
+<section id="workspace">
+<div class="intro">
+<div class="eyebrow" id="corpus">Scientific evidence explorer</div>
+<h1>What does the evidence say?</h1>
+<p>Check a claim against research abstracts or search for a source.</p>
+</div>
+<form id="form">
+<label class="sr" for="query">Claim or search query</label>
+<textarea id="query" maxlength="2048" required rows="2" placeholder="Enter a claim, or separate multiple claims with a semicolon"></textarea>
+<div class="controls">
+<label>Retrieval<select id="strategy"><option value="hybrid">Hybrid</option><option value="bm25">BM25</option><option value="dense">MiniLM</option><option value="reranked">Hybrid + reranker</option></select></label>
+<label>Budget<select id="budget"><option value="20">20 papers</option><option value="10">10 papers</option><option value="5">5 papers</option></select></label>
+<button type="submit" class="primary" id="submit" disabled>Examine evidence <span aria-hidden="true">↗</span></button>
+</div>
+</form>
+<div class="examples" id="examples"></div>
+<p id="status" role="status"></p>
+<section id="output" hidden aria-label="Evidence report">
+<div class="reportbar"><h2 tabindex="-1" id="resultTitle">Evidence report</h2><a id="download" download>Export JSON ↓</a></div>
+<div class="columns"><div id="cards"></div><aside><h3>Retrieved papers</h3><div id="papers"></div></aside></div>
+<details><summary>Retrieval steps and model versions</summary><div id="trace"></div></details>
+</section>
+<section id="guide"><h2>Reading a result</h2>
+<div class="legend"><article><b class="tag support">Support</b><p>A selected passage agrees with the claim.</p></article>
+<article><b class="tag contradiction">Contradiction</b><p>A passage challenges the claim. Conflicting findings retain both sides.</p></article>
+<article><b class="tag insufficient">Insufficient</b><p>No passage cleared the checks. You can still inspect the ranked papers.</p></article></div>
+</section>
+</section>
+<section id="dashboard" hidden>
+<div class="intro"><div class="eyebrow">Retrieval evaluation</div><h1>Benchmark results</h1><p>Document retrieval quality and search time on a single CPU worker.</p></div>
+<div id="runs"></div>
+</section>
+<footer>EvidenceRAG &nbsp; · &nbsp; Local research tool. Model scores are uncalibrated. Read the cited text before relying on a result.</footer>
+</main>
+<dialog id="reader" aria-labelledby="paperTitle">
+<form method="dialog"><button class="close" aria-label="Close source">×</button></form>
+<div class="eyebrow" id="paperId"></div><h2 id="paperTitle"></h2>
+<p id="abstract"></p><div id="origin"></div>
+</dialog>
+</body>
+</html>
