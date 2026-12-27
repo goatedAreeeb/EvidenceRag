@@ -1,5 +1,6 @@
 """Exercise the real fixture server with a local Chromium session in CI."""
 
+import argparse
 import json
 import subprocess
 import sys
@@ -12,6 +13,28 @@ from playwright.sync_api import expect, sync_playwright
 
 URL = "http://127.0.0.1:18765"
 CLAIM = "Sensors measured snow depth and wind above the tree line."
+
+
+def check_benchmarks() -> None:
+    """Use the public dataset without uploading article text or query logs."""
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(channel="chrome")
+        page = browser.new_page(viewport={"width": 390, "height": 900})
+        page.goto(URL)
+        expect(page.locator("#state")).to_contain_text("Ready")
+        expect(page.locator("#corpus")).to_contain_text("5,183")
+        expect(page.locator("#limits")).to_be_visible()
+        page.locator("#metrics").click()
+        expect(page.locator("#quality")).to_be_visible()
+        expect(page.locator("#runs tbody tr")).to_have_count(8)
+        expect(page.locator("#runs")).to_contain_text("84.6%")
+        page.screenshot(path="artifacts/viewer-benchmarks.png", full_page=True)
+        page.locator("#explore").click()
+        page.get_by_role("button", name="Two hops").click()
+        expect(page.locator("#cards .card")).to_have_count(2, timeout=30000)
+        page.locator(".paper").first.click()
+        expect(page.locator("#reader")).to_be_visible()
+        browser.close()
 
 
 def exercise() -> None:
@@ -59,8 +82,11 @@ def exercise() -> None:
 
 
 if __name__ == "__main__":
+    cli = argparse.ArgumentParser()
+    cli.add_argument("--dataset", choices=("fixture", "scifact"), default="fixture")
+    dataset = cli.parse_args().dataset
     with subprocess.Popen(
-        [sys.executable, "-m", "evidencerag.api", "--dataset", "fixture"]
+        [sys.executable, "-m", "evidencerag.api", "--dataset", dataset]
     ) as server:
         try:
             for _ in range(90):
@@ -68,12 +94,15 @@ if __name__ == "__main__":
                     raise RuntimeError("Fixture server stopped")
                 try:
                     with urllib.request.urlopen(URL + "/ready", timeout=2) as response:
-                        assert json.load(response)["corpus_id"] == "fixture"
+                        assert json.load(response)["corpus_id"] == dataset
                     break
                 except OSError:
                     time.sleep(1)
             else:
                 raise TimeoutError("Fixture server did not start")
-            exercise()
+            if dataset == "scifact":
+                check_benchmarks()
+            else:
+                exercise()
         finally:
             server.terminate()

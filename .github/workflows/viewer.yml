@@ -19,7 +19,7 @@ permissions:
 jobs:
   product:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       PYTHONPATH: src
       OPENBLAS_NUM_THREADS: "1"
@@ -42,9 +42,16 @@ jobs:
               acquire(key)"
       - run: python -m unittest discover -s tests/research -v
       - run: python tests/browser/viewer.py
-      - uses: actions/upload-artifact@v4
+      - name: Smoke test a clean index and the recorded benchmark dashboard
+        run: |
+          python -m evidencerag fetch
+          python -m evidencerag.assets
+          python -m evidencerag.index.dense
+          python -m unittest discover -s tests/research -p full_demo.py
+          python tests/browser/viewer.py --dataset scifact
+      - uses: actions/upload-artifact@v6
         with:
-          name: synthetic-example-screenshots
+          name: viewer-screenshots
           path: artifacts/viewer-*.png
           if-no-files-found: error
           retention-days: 30
@@ -58,7 +65,7 @@ jobs:
           import json, sys
           with open("advisories.json") as f:
               rows = json.load(f)["dependencies"]
-          assert len(rows) == 8 and all("vulns" in row for row in rows)
+          assert len(rows) == 10 and all("vulns" in row for row in rows)
           findings = {row["name"]:len(row["vulns"]) for row in rows if row["vulns"]}
           print("Direct dependencies with advisory records", findings)
           if findings:
@@ -66,7 +73,7 @@ jobs:
           elif int(sys.argv[1]):
               raise SystemExit("Advisory check did not complete.")
           PY
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v6
         with:
           name: dependency-advisories
           path: advisories.json

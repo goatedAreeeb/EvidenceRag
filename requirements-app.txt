@@ -2,6 +2,8 @@
 numpy==2.5.5
 torch==2.16.0
 transformers==5.27.1
+tokenizers==0.23.3
+huggingface-hub==2.8.0
 safetensors==0.8.0
 fastapi==0.168.5
 uvicorn==0.58.0
