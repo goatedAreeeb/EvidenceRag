@@ -41,6 +41,8 @@ The source digest covers implementation files, the Python build manifest and loc
 
 ## Persistent domain model
 
+Gate 4 routes short phrases and questions to retrieval-only lookup. Declarative statements go to the verifier. Independent clauses and explicit “versus” comparisons share the candidate budget. “Then” or an arrow requests two hops. The second search can include up to three tokenized terms from a matching first title. The trace retains the original claim and the bridge source. Only the original claim is verified. The 4–20 budget counts retained candidates across steps. Each hybrid step independently requests that step's allowance from both indexes. No passage is executable. The [route suite](../tests/research/test_routes.py) checks each route for a top-three expected source on the synthetic fixture, checks budget exhaustion and rejects additional hops. It cannot establish general multi-hop accuracy.
+
 - Corpus(id, manifest_version, license_summary, created_at)
 - Document(id, corpus_id, source_uri, source_version, content_hash)
 - Span(id, document_id, section, start_offset, end_offset, text_hash)
