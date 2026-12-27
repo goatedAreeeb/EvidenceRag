@@ -20,7 +20,7 @@ def exercise() -> None:
         for width in (1280, 390):
             page = browser.new_page(viewport={"width": width, "height": 900})
             errors = []
-            page.on("pageerror", errors.append)
+            page.on("pageerror", lambda err, collected=errors: collected.append(str(err)))
             page.goto(URL)
             expect(page.locator("#state")).to_contain_text("Ready")
             field = page.get_by_label("Claim or search query")
