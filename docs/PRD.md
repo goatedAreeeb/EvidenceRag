@@ -1,6 +1,6 @@
 # EvidenceRAG — Product Requirements Document
 
-**Status:** Gate 1 implemented. See [requirements traceability](EVALUATION_AND_TEST_PLAN.md#requirements-traceability) for current scope. Remaining requirements describe planned behavior.
+**Status** · ER-F01 through ER-F10 implemented for a single local corpus. [Traceability](EVALUATION_AND_TEST_PLAN.md#requirements-traceability) lists the acceptance evidence. The study did not demonstrate more accurate verification.
 
 ## 1. Product intent
 
@@ -65,10 +65,6 @@ The performance hypothesis is improvement over relevant matched baselines, not a
 
 Core demo must prove the first vertical slice, baseline and verified test path. Portfolio release must satisfy P0/P1 acceptance or explicitly document deferred items and why. Do not trade away evaluation validity, safety boundaries or evidence provenance for UI polish. Stretch ML architectures and external integrations require measured need and separate approval where appropriate.
 
-## 7. Open questions / decisions before implementation
+## 7. Decisions
 
-- Confirm hardware availability and data acquisition permissions.
-- Choose the minimum deployment infrastructure, concrete package versions and initial service ports.
-- Agree on dataset subset, validation protocol, experiment budget and performance reporting thresholds.
-- Confirm GitHub repository visibility, verified commit email and whether remote creation/pushing is authorized.
-- Confirm what is included in a public demo; do not expose private data or credentials.
+The [architecture record](ARCHITECTURE_DECISIONS.md) explains the local CPU, exact vector search, deterministic synthesis and the browser stack. The [study](../experiments/GATE_6_EVALUATION.md) records targets and limitations. The owner authorized commits to [goatedAreeeb/EvidenceRag](https://github.com/goatedAreeeb/EvidenceRag). Hosting and package publication remain out of scope.

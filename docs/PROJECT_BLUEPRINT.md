@@ -2,7 +2,9 @@
 
 **Intended project root:** `D:\EvidenceRAG`  
 **GitHub owner:** `goatedAreeeb`  
-**Suggested repository:** `goatedAreeeb/evidence-rag`
+**Repository** · [goatedAreeeb/EvidenceRag](https://github.com/goatedAreeeb/EvidenceRag)
+
+This document retains the initial goals. The [roadmap](ROADMAP_AND_BACKLOG.md) sequences the viewer before the final study. Both deliverables have been tested. See [decisions](ARCHITECTURE_DECISIONS.md) and [results](../experiments/GATE_6_EVALUATION.md) for the implementation and evidence.
 
 ## Mission and scope
 

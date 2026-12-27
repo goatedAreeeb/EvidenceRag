@@ -1,6 +1,6 @@
 # EvidenceRAG — Data and Machine Learning Specification
 
-**Status:** Gate 1 corpus and evaluation policy implemented. See the [dataset card](DATASET_CARD.md) for the pinned sources and the [experiment](../experiments/GATE_1_BM25.md) for the measured baseline. No model training has run.
+**Status** · The [study](../experiments/GATE_6_EVALUATION.md) uses pinned SciFact abstracts and human labels. The verifier is a pretrained sentence classifier. No training, external generation or LLM judging ran.
 
 ## Data provenance and admissibility
 
@@ -27,7 +27,7 @@ Before any training or prompt tuning, define labels and units, sample grouping, 
 | Dense retriever | Frozen Sentence Transformer; document model revision and normalization. |
 | RRF | Combine ranked lists, tune fusion only on dev data. |
 | Cross-encoder | Rerank fixed candidate pool; measure incremental latency. |
-| Claim verifier | Compare evidence classification/NLI style baseline and calibrated LLM-assisted verifier; only fine-tune using admissible training labels. |
+| Claim verifier | Compare BERT-small NLI with direct, routed, context-limited, overlap-only and forced-direction diagnostics. LLM-assisted verification remains optional. |
 
 ### Training and evaluation procedure
 
@@ -69,4 +69,4 @@ failure_examples: []
 limitations: []
 ```
 
-Null fields are placeholders, not measured results. Store actual manifests and reports separately from restricted or bulky artifacts. Use `templates/EXPERIMENT_REPORT.md` for narrative results.
+This template describes the original desired fields. The paired [retrieval](../experiments/retrieval-held-out.json) and [verification](../experiments/verification-held-out.json) records share an experiment ID. Git metadata is null when unavailable locally. The [protocol](../experiments/STUDY_PROTOCOL.md) identifies the exact files and the study report links the remote commit. Use `templates/EXPERIMENT_REPORT.md` for narrative results.

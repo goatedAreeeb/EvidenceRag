@@ -1,6 +1,6 @@
 # EvidenceRAG — Evaluation, Testing and Requirements Traceability
 
-**Status:** Gate 1 verified locally on 25 December 2026. Later benchmarks and product tests remain planned.
+**Status** · All ten functional requirements exercised. The [preregistered study](../experiments/STUDY_PROTOCOL.md) used independent human annotations. Its [joint hypothesis failed](../experiments/GATE_6_EVALUATION.md).
 
 ## Research evaluation
 
@@ -14,7 +14,7 @@ Use official benchmark splits where present. Freeze held-out queries before tuni
 | Dense retriever | Frozen Sentence Transformer; document model revision and normalization. |
 | RRF | Combine ranked lists, tune fusion only on dev data. |
 | Cross-encoder | Rerank fixed candidate pool; measure incremental latency. |
-| Claim verifier | Compare evidence classification/NLI style baseline and calibrated LLM-assisted verifier; only fine-tune using admissible training labels. |
+| Claim verifier | NLI against overlap and forced-direction controls. No LLM judge. |
 
 Publish a comparison of matched configurations, data split, evaluation protocol and hardware. Report actual sample counts and group/seed variation where meaningful. Aggregate correlated samples appropriately. Perform ablations for the distinct components suggested in the project blueprint. Never interpret a later development configuration as a held-out test outcome.
 
@@ -58,28 +58,30 @@ Publish a comparison of matched configurations, data split, evaluation protocol 
 
 ## Requirements traceability
 
-The [Gate 1 run](../experiments/GATE_1_BM25.md) covers the filtered development split. [CLI contracts](../tests/contract/test_cli.py) check that untrusted passages are inert and that an unmatched query returns no references. Generation abstention, contradiction handling and citation validation remain separate acceptance tests for later gates.
+The [Gate 1 run](../experiments/GATE_1_BM25.md) covers the filtered development split. [CLI contracts](../tests/contract/test_cli.py) check that untrusted passages are inert and that an unmatched query returns no references. The tests below cover abstention, conflict and citation integrity.
 
 | Requirement ID | Feature | Acceptance test criterion | Status |
 | --- | --- | --- | --- |
 | ER-F01 | Ingest authorized documents | Every indexed span resolves to a manifest record, source and hash. | Passed [unit](../tests/unit/test_manifest.py), [acquisition](../tests/contract/test_sources.py) and [SciFact replay](../eval/test_scifact.py) |
-| ER-F02 | Build lexical and vector indexes | Index metadata records corpus and model versions. Result IDs resolve to source text. | [BM25 rebuild passed](../tests/unit/test_retrieval.py). Dense pending |
-| ER-F03 | Retrieve and fuse evidence | Acceptance: Same query/corpus/config yields comparable ranked runs for lexical, dense, hybrid and reranked strategies. | Pending |
-| ER-F04 | Route query type | Acceptance: Routing reason and rewrites are logged; original query is retained. | Pending |
-| ER-F05 | Verify each claim | Acceptance: Contradiction and abstention are explicit; relevance alone cannot imply support. | Pending |
-| ER-F06 | Generate cited synthesis | Acceptance: Invalid IDs or unsupported citation mappings are rejected or marked unresolved. | Pending |
-| ER-F07 | Inspect evidence | Acceptance: User can open the exact authorized text span and source metadata. | Pending |
-| ER-F08 | Export evidence dossier | Acceptance: Export is deterministic from the stored report and preserves provenance. | Pending |
-| ER-F09 | Evaluate retrieval | Machine-readable Recall@K/nDCG results, ranking files and latency are generated. | Passed [integration](../tests/integration/test_benchmark.py) and [SciFact replay](../eval/test_scifact.py) for lexical development |
-| ER-F10 | Evaluate verification | Acceptance: Evaluation contains support precision, recall/coverage, contradictions and failure examples. | Pending |
+| ER-F02 | Build lexical and vector indexes | Index metadata records corpus and model versions. Result IDs resolve to source text. | [BM25](../tests/unit/test_retrieval.py) and [MiniLM](../tests/research/test_engine.py) |
+| ER-F03 | Retrieve and fuse evidence | Same query/corpus/config yields comparable ranked runs for lexical, dense, hybrid and reranked strategies. | [Four strategies](../experiments/retrieval-held-out.json) |
+| ER-F04 | Route query type | Routing reason and rewrites are logged; original query is retained. | [Four routes](../tests/research/test_routes.py) |
+| ER-F05 | Verify each claim | Contradiction and abstention are explicit; relevance alone cannot imply support. | [NLI and conflict cases](../tests/research/test_verification.py) |
+| ER-F06 | Generate cited synthesis | Invalid IDs or unsupported citation mappings are rejected or marked unresolved. | [Citation integrity](../tests/research/test_verification.py) |
+| ER-F07 | Inspect evidence | User can open the exact authorized text span and source metadata. | [Chrome source inspector](../tests/browser/viewer.py) |
+| ER-F08 | Export evidence dossier | Export is deterministic from the stored report and preserves provenance. | [Export identity and isolation](../tests/research/test_api.py) |
+| ER-F09 | Evaluate retrieval | Machine-readable Recall@K/nDCG results, ranking files and latency are generated. | [Retrieval audit](../tests/research/audit_run.py) |
+| ER-F10 | Evaluate verification | Evaluation contains support precision, recall/coverage, contradictions and failure examples. | [Held-out results and limitations](../experiments/GATE_6_EVALUATION.md) |
 
 ## Nonfunctional verification
 
-- NFR-01: reproduce a benchmark on a clean environment with exact config/data references.
-- NFR-02: test invalid IDs, held-out split boundaries and version metadata.
-- NFR-03: exercise timeouts, malformed inputs and dependency failures.
-- NFR-04: run the security checklist and project-specific threat tests.
-- NFR-05: record stage latency and resource use in named conditions.
-- NFR-06: walkthrough of primary UI journey including keyboard navigation and error state.
-- NFR-07: run formatting/lint/test tooling and inspect modular interfaces.
-- NFR-08: confirm paid/external operations are disabled in defaults.
+| ID | Evidence and limits |
+| --- | --- |
+| NFR-01 | [Clean installation and CLI CI](../.github/workflows/ci.yml), [model CI](../.github/workflows/viewer.yml) and the [historical reproduction environment](RESEARCH_SETUP.md#frozen-study) |
+| NFR-02 | [Manifest tests](../tests/unit/test_manifest.py), [study lock](../configs/study.json) and [independent replay](../tests/research/audit_run.py) |
+| NFR-03 | [Timeout, malformed request and safe failure tests](../tests/research/test_api.py) plus acquisition tests |
+| NFR-04 | [Threat controls and remaining risks](SECURITY_AND_PRIVACY.md) |
+| NFR-05 | [P50, P95 and resource measurements](../experiments/GATE_6_EVALUATION.md) |
+| NFR-06 | [Chrome walkthrough](../tests/browser/viewer.py) and [confusion matrix consistency](../tests/unit/test_dashboard.py) |
+| NFR-07 | Ruff, unittest, Windows and Linux CI with dependencies isolated from the standard-library CLI |
+| NFR-08 | [Loopback server configuration](../src/evidencerag/api/__main__.py) with no external model API or managed service |

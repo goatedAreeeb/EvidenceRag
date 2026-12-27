@@ -1,40 +1,31 @@
-# EvidenceRAG — Portfolio Release Checklist
+# EvidenceRAG local portfolio release
 
-**Status:** Gate 1 local verification recorded in the [roadmap](ROADMAP_AND_BACKLOG.md). Portfolio release has not been evaluated.
-
-These checkboxes apply to the portfolio release. A passing lexical benchmark covers only one gate.
+Review date 27 December 2026. Scope covers the local application, authorized SciFact study, code and documentation on [main](https://github.com/goatedAreeeb/EvidenceRag). A hosted service, package publication, full-text extension and additional model training remain outside this scope.
 
 ## Product and research
 
-- [ ] P0 required features implemented with passing linked acceptance tests.
-- [ ] P1 release scope completed or explicitly deferred with reason.
-- [ ] Baseline and advanced comparison completed on frozen data/config.
-- [ ] Actual measured results include units, sample counts, conditions and limitations.
-- [ ] Reproducible benchmark/experiment commands and artifacts present.
-- [ ] Failure examples, uncertainty, and any negative results discussed.
+- [x] All six P0 requirements and all four P1 requirements have [linked acceptance evidence](EVALUATION_AND_TEST_PLAN.md#requirements-traceability).
+- [x] The [BM25 baseline](../experiments/GATE_1_BM25.md) and [development comparison](../experiments/GATE_2_RETRIEVAL.md) precede the preregistered [test protocol](../experiments/STUDY_PROTOCOL.md).
+- [x] The [study report](../experiments/GATE_6_EVALUATION.md) gives sample counts, hardware, source revisions, token counts, timings, ablations, uncertainty and failure cases. The joint improvement hypothesis failed.
+- [x] The [independent audit](../tests/research/audit_run.py) checked 24,000 ranked hits and 2,100 claim rows. Human evidence judgments come from SciFact. There was no new manual review.
 
 ## Engineering
 
-- [ ] Clean installation and local demo verified from actual README instructions.
-- [ ] Unit, integration, contract and meaningful end-to-end tests passed.
-- [ ] Inputs validated; failed requests and missing dependencies handled.
-- [ ] API contract and architecture documentation updated for actual system.
-- [ ] Dataset/model/config versions recorded.
-- [ ] Model and data acquisition steps documented; large/restricted artifacts excluded from Git.
+- [x] The [setup guide](RESEARCH_SETUP.md) and [launcher](../infra/start.ps1) distinguish current application dependencies from the original study environment.
+- [x] [Windows and Linux](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52072896156) exercise the locked lightweight CLI and 34 fast tests. The local development replay, 18 model and API tests and the full-corpus smoke test also passed.
+- [x] [Chrome](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52072896210) exercised a clean install, keyboard submission, exact quote inspection, downloads, errors and abstention at 390 and 1,280 pixels on the synthetic corpus. The same workflow acquired the verified archives, built the 5,183-document index from scratch, tested the complete API and opened the mobile dashboard and two-hop source inspector. The Windows in-app browser timed out reaching the sandbox listener. Local in-process checks and a real loopback server in CI provided separate verification.
+- [x] [API tests](../tests/research/test_api.py) cover validation, report isolation, deadlines and sanitized errors. [Source tests](../tests/contract/test_sources.py) cover incomplete or corrupt inputs.
+- [x] [API](API_CONTRACT.md), [architecture](TECHNICAL_DESIGN.md), [model manifest](../data/manifests/research.json), [data provenance](DATASET_CARD.md) and [rollback instructions](DEPLOYMENT_AND_OPERATIONS.md) reflect the implementation.
 
-## Security and deployment
+## Security and distribution
 
-- [ ] Project-specific safeguards and responsible-use scope visible.
-- [ ] Credentials, private input data and secrets absent from Git and release assets.
-- [ ] Test/mock defaults prevent unauthorized external actions/costs.
-- [ ] Local deployment smoke test, rollback plan and dependency review.
-- [ ] License and third-party redistribution checks finalized.
+- [x] The [security review](SECURITY_AND_PRIVACY.md) records trust assumptions, historical dependency findings and residual risks. The scan found no known advisory records for the ten direct application pins. Tests and inference use no paid providers.
+- [x] The release file list was scanned for credential patterns and private paths. The source tree excludes raw SciFact data, local reports, environment files containing secrets, large model weights and cached vectors.
+- [x] [Licensing and attribution](DATASET_CARD.md) and [model terms](RESEARCH_SETUP.md) were reviewed for local use. No redistribution of third-party papers or weights is included. No open-source code license was selected on the owner's behalf.
 
 ## GitHub and portfolio
 
-- [ ] Git author email and repo destination verified for `goatedAreeeb`.
-- [ ] Meaningful commit history for actual work; no artificial contributions or fabricated metrics.
-- [ ] Public push, hosting or package publishing explicitly authorized.
-- [ ] README explains problem, architecture, actual results, setup and limits.
-- [ ] Demo screenshots or video accurately represent working functionality.
-- [ ] Resume bullets are truthful and no claimed result is based solely on a planned feature.
+- [x] The owner authorized the push to goatedAreeeb/EvidenceRag. The connected GitHub identity and target were checked and the remote branch was verified after updates. No global Git settings were changed.
+- [x] [History](https://github.com/goatedAreeeb/EvidenceRag/commits/main/) records the staged implementation, testing fixes, evaluation freeze and findings. The [README](../README.md) includes installation, measured results and limitations.
+- [x] [Viewer CI artifacts](https://github.com/goatedAreeeb/EvidenceRag/actions/workflows/viewer.yml) provide browser screenshots. They expire after 30 days and can be regenerated by running the workflow.
+- [x] Portfolio claims are limited to the measured evidence. A defensible summary is “Built a local evidence viewer for 5,183 abstracts and measured 84.6% Recall@10 on 300 held-out queries. Reported 40.0% claim accuracy and inspected citation failures.”

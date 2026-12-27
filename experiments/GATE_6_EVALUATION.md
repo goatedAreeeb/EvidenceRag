@@ -78,7 +78,7 @@ The examples above compare saved results to upstream human judgments, without a 
 
 ## Reproduce
 
-After [setup](../docs/RESEARCH_SETUP.md) run the following from the repository root. Replace the last argument with the directory printed by your own run.
+In the [frozen checkout and environment](../docs/RESEARCH_SETUP.md#frozen-study) run the following from the repository root. Replace the last argument with the directory printed by your own run.
 
 ```powershell
 & $python -m eval.study evaluate

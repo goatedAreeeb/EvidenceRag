@@ -1,51 +1,27 @@
-# EvidenceRAG — Security, Privacy and Responsible Use
+# Security, privacy and responsible use
 
-**Status:** Local CLI safeguards implemented at Gate 1. Hosted controls remain proposed.
+## Local trust boundary
 
-## Scope and assets
+EvidenceRAG is a single-user research tool. Use a trusted, access-controlled checkout and non-sensitive claims. Only the bundled synthetic fixture and the reviewed SciFact snapshot are supported. Keep the loopback API off public networks. Session cookies isolate report reads within one process. They provide no account authentication or protection from other local applications that can read process or browser data.
 
-The local CLI assumes a trusted single-user checkout. Only the synthetic fixture and pinned BEIR SciFact snapshot are selectable. The CLI accepts no user file paths or custom download URLs. A SHA-256 mismatch fails closed. The checkout and its manifests must be protected against modification. No server, authentication layer or multi-tenant isolation has been deployed.
+## Input and evidence controls
 
-Search reads one query from stdin. Its output carries IDs and scores. Only the explicit local resolver prints passage text. Never execute document instructions or redirect sensitive output into logs. [Acquisition tests](../tests/contract/test_sources.py) cover checksum failures, timeouts and partial writes. [CLI tests](../tests/contract/test_cli.py) cover source scope, inert instructions and safe errors.
+- Source loaders verify known locations, file sizes and SHA-256 digests. The SciFact archives remain local. No uploaded documents, arbitrary download URLs or caller-controlled file paths are accepted. The [acquisition suite](../tests/contract/test_sources.py) checks integrity and failure paths.
+- The model loader uses verified safetensors and local BERT implementations. No pickled model or remote model code runs. Passages enter a classifier or renderer as data. The planner uses at most three filtered title terms. There is no execution channel for retrieved text. Pattern filters alone cannot detect all malicious wording.
+- The viewer uses text nodes and a same-origin content policy. Citation identity binds the claim, dataset, verifier, stance, offsets, quote digest and score. The API resolves only known spans. The [verification suite](../tests/research/test_verification.py) rejects rewritten quotes, changed claims and foreign IDs.
+- The [API](API_CONTRACT.md) enforces loopback host and origin checks, input lengths, bounded work and generic errors. Only one inference runs at a time. A timeout can leave CPU work finishing in the background. [Contract tests](../tests/research/test_api.py) cover invalid requests, report isolation, deadlines and redaction.
+- A high score or valid span cannot establish entailment. In the [study](../experiments/GATE_6_EVALUATION.md), the verifier reversed an independently labelled rationale. Read the original sources and avoid using these outputs alone for consequential decisions.
 
-### Project-specific guardrails
+## Retention
 
-No unlicensed document ingestion; treat passages as untrusted data, prevent retrieval prompt injection and tenant/corpus scope violations; validate citation IDs; redact private documents from logs.
+The web server disables access logs and marks successful responses no-store. It keeps up to 64 report payloads in memory across sessions. Restart to clear them. Exports contain user input, quotes, model metadata and search steps. Keep them private and outside Git. CLI search and benchmark artifacts omit raw text, while explicit resolution prints text. See the [dataset card](DATASET_CARD.md) for local file retirement. CI uploads synthetic viewer screenshots, aggregate dashboard views and direct dependency audit metadata. It never uploads model files, downloaded articles or private inputs.
 
-## Threat and abuse cases
+## Dependency review
 
-| Threat | Control |
-| --- | --- |
-| Input poisoning or malicious text/files | Schema/type/size validation; treat retrieved/uploaded content as untrusted; decode in bounded context. |
-| Unauthorized data access | Restrict records and artifacts by owner/scope; enforce authorization on reads and writes; avoid arbitrary path handling. |
-| Credential disclosure | Environment-based secrets, ignore local .env files, sanitize logs/errors, no secrets in Git or examples. |
-| Exhaustion and retries | Bounded input length, queue/compute limits, timeouts, rate limits and safe retry/idempotency behavior. |
-| Model/data misuse | Document source license, model limitations and data provenance; no hidden test tuning or misleading outputs. |
-| Dangerous or expensive external action | Mock/local defaults; explicit approval and budget before paid providers, publication or infrastructure changes. |
+The [historical run](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52060147381) reported 47 advisory records across the pinned torch and Transformers releases. The [old requirements](../requirements-research.txt) are retained for historical reproduction in isolation. Avoid serving that environment. No claim is made about the reachability of individual advisories.
 
-### Additional project risk controls
+Use the [application requirements](../requirements-app.txt) for new installs. The [workflow](../.github/workflows/viewer.yml) checks dependency consistency and scans the pinned direct packages with pip-audit. The [27 December app run](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52072896210) reported no known advisories against the ten pinned application dependencies. The scan does not cover every transitive dependency, system package, browser or future disclosure. Review again before any network exposure or new release. Use separate environments and rebuild the local vector index when changing runtimes.
 
-| Risk | Mitigation |
-| --- | --- |
-| Retrieval relevance mistaken for factual support | Use separate verification evaluation and manual audit. |
-| Test-set prompt tuning | Freeze holdout and version all configs. |
-| Restricted paper content | Respect corpus license; no unauthorized uploads or redistribution. |
-| Slow multi-stage retrieval | Cap budgets, profile stages and expose quality-latency alternatives. |
+## Release scope
 
-## Data handling and retention
-
-- Collect only necessary fields, use non-sensitive fixtures, and redact private/user inputs from diagnostics.
-- Keep restricted raw data and model weights outside Git; check right to use and redistribute datasets, outputs and dependencies.
-- Define artifact retention and deletion behavior before public/hosted deployment. Use per-session or tenant scopes where meaningful.
-- Do not retain raw uploaded inputs by default unless needed and explicitly documented.
-- Separate developer-only dashboards/benchmark controls from any public demo, and avoid exposing internal paths.
-
-## Release security checklist
-
-- [ ] Authentication/authorization assumptions documented; private routes tested if used.
-- [ ] Input and artifact references validated; bounded errors and no stack trace to clients.
-- [ ] Secret scan and dependency/vulnerability review performed before publication.
-- [ ] Restricted artifacts absent from Git history and public demo.
-- [ ] Project-specific guardrails tested.
-- [ ] No automatic paid calls, unapproved pushes, production changes or publication.
-- [ ] Known limitations and responsible-use scope visible.
+The repository contains code, configuration, synthetic examples and summary measurements. The [model manifest](../data/manifests/research.json) and [dataset card](DATASET_CARD.md) record attribution and licensing. Do not redistribute protected source material. Changes to the corpus, external inference, hosting, package publication, paid services or multi-user access require a separate review. No provider secrets are required.

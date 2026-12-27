@@ -1,12 +1,12 @@
 # EvidenceRAG — Technical Design
 
-**Status:** Gate 1 implemented as a local CLI. The end-to-end architecture below remains the target.
+**Status** · Local application and offline evaluation implemented. [Architecture decisions](ARCHITECTURE_DECISIONS.md) explain the selected stack.
 
 ## Architectural intent
 
 Every answer is decomposed into claims with inspectable supporting, contradicting or insufficient evidence and exact source provenance.
 
-**Proposed stack:** Python, Sentence Transformers, Hugging Face Transformers, PyTorch, BM25, Qdrant or pgvector (choose one), FastAPI, Pydantic, React/TypeScript; optional RAGAS.
+The application uses Python 3.12, BM25, NumPy, PyTorch, Transformers, FastAPI, Pydantic and a same-origin JavaScript viewer.
 
 ### End-to-end flow
 
@@ -31,7 +31,11 @@ Local API, one vector store and web interface; indexes built as explicit jobs. R
 
 ### Implemented local contracts
 
-The table above describes the proposed application. Gate 1 exposes these Python interfaces and the [CLI](../README.md#run-locally).
+The table above names component responsibilities. Concrete calls include the following [CLI](../README.md#reproduce-the-scifact-baseline) and service interfaces.
+
+- `Engine.stages` runs bounded retrieval, fusion and optional reranking. `Engine.search` slices a full list.
+- `plan` allocates the candidate budget. `answer` retains per-step ranks and sends each declarative claim to `Verifier.verify`.
+- `synthesize` validates each finding and hashes a stable JSON body. `create_app` binds the selected dataset, engine and verifier to the [local endpoints](API_CONTRACT.md).
 
 - `load_dataset(name) -> Dataset` verifies a known snapshot, validates both split files, and exposes scoped passages and only admitted development questions. `Dataset.resolve(span_id)` rejects missing or foreign IDs.
 - `BM25(dataset, config).search(query, k) -> list[Hit]` ranks one passage per document. Each hit carries its document ID, span ID and lexical score. Zero matches return an empty list.
@@ -39,7 +43,7 @@ The table above describes the proposed application. Gate 1 exposes these Python 
 
 The source digest covers implementation files, the Python build manifest and lockfile. The config ID binds scoring and tokenizer versions to the parameters. A separate split ID binds the development policy and membership to the dataset manifest. Each new run receives a UTC identifier, preserving prior measurements.
 
-## Persistent domain model
+## Routing and domain model
 
 Gate 4 routes short phrases and questions to retrieval-only lookup. Declarative statements go to the verifier. Independent clauses and explicit “versus” comparisons share the candidate budget. “Then” or an arrow requests two hops. The second search can include up to three tokenized terms from a matching first title. The trace retains the original claim and the bridge source. Only the original claim is verified. The 4–20 budget counts retained candidates across steps. Each hybrid step independently requests that step's allowance from both indexes. No passage is executable. The [route suite](../tests/research/test_routes.py) checks each route for a top-three expected source on the synthetic fixture, checks budget exhaustion and rejects additional hops. It cannot establish general multi-hop accuracy.
 
@@ -57,26 +61,6 @@ Gate 4 routes short phrases and questions to retrieval-only lookup. Declarative 
 - Define foreign-key/ownership constraints and migration strategy if a relational DB is adopted. Avoid premature distributed infrastructure.
 - Explicitly validate user-provided IDs, input sizes, schemas and access scopes; never construct arbitrary filesystem paths from user strings.
 
-## Error handling and state transitions
+## Failures and observability
 
-- Job-like operations: queued → running → succeeded / failed / cancelled. An incomplete result is not silently reported as success.
-- Prediction/report-like operations: accepted → validated → complete or rejected/partial/abstained. Preserve reason codes and evidence/model versions.
-- For side-effectful operations, define an idempotency key and record prior state; only retry known safe operations with a bounded policy.
-- Classify input errors, authorization errors, service unavailability, resource/budget exhaustion and internal errors. Return safe client errors; store sanitized internal diagnostics with request/run ID.
-
-## Observability
-
-Track request/run latency by stage; counters for success, validation failure, timeouts and degraded state; model/data/config IDs; and domain-specific benchmarks defined in the evaluation plan. Do not log protected inputs by default. Instrument local demo first and avoid collecting telemetry that is not needed.
-
-## Architecture decisions
-
-| Proposed decision | Reason |
-| --- | --- |
-| Immutable corpus and span IDs | Exact provenance and test reproducibility. |
-| Compare retrievers before generative models | Ground retrieval performance in labelled qrels rather than subjective chatbot quality. |
-| Explicit claim verifier | Separate relevance from support/contradiction. |
-| Adaptive query route only after static benchmarks | Complexity must show measurable incremental value. |
-
-## Implementation contract
-
-Review choices against actual hardware, dataset and developer environment, then confirm exact dependencies and interfaces in an ADR. Version request/response schemas and keep adapter tests deterministic. Add worker queues only where actual asynchronous workloads require them. Reference [API_CONTRACT.md](API_CONTRACT.md) and [DATA_AND_ML_SPEC.md](DATA_AND_ML_SPEC.md).
+Startup validates corpus integrity, model digests, vocabulary, vector dimensions and index identity. The service rejects invalid references and unsafe origins before returning sensitive data. An accepted inference can produce complete, partial or abstained reports. Each claim retains a reason code. See the [contract](API_CONTRACT.md) for limits and status codes. Search returns cumulative stage times and answers expose Server-Timing. The [study](../experiments/GATE_6_EVALUATION.md) measures quality, latency and memory. Raw access logs, hosted telemetry and persistent report databases are disabled.
