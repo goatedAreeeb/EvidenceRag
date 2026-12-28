@@ -146,7 +146,7 @@ Resources:
     Properties:
       FunctionName: !Sub '${AWS::StackName}-verify'
       Architectures: [x86_64]
-      MemorySize: 4096
+      MemorySize: 3008
       Timeout: 60
       Role: !GetAtt RuntimeIdentity.Arn
       PackageType: Image
