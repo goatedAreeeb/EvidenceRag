@@ -1,0 +1,12 @@
+{
+  "run": "https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52336559456",
+  "commit": "3eb781e68dacb0f697138f1c12b03735eb2a16db",
+  "platform": "GitHub Actions Ubuntu 24.04 x86_64 CPU",
+  "seed": 20261228,
+  "queries": "341f4a681991b5877e45268e7a0c6772bb6741ba0724822f712819c61c9db45e",
+  "model": "qwen2.5:1.5b",
+  "digest": "65ec06548149b04c096a120e4a6da9d4017ea809c91734ea5631e89f96ddc57b",
+  "gold_sentences": 47,
+  "correct": 30,
+  "withheld": 0
+}

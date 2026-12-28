@@ -49,12 +49,15 @@ ALLOWED_FILES = {
 def snapshot(repo: str) -> tuple[Path, str, str]:
     if repo not in ALLOWED:
         raise ValidationError("Unknown model")
+    spec = json.loads(Path("experiments/v2-screen.json").read_bytes())[repo]
+    rev = spec["revision"]
+    if not re.fullmatch("[a-f0-9]{40}", rev):
+        raise ValidationError("Invalid model revision")
     with urllib.request.urlopen(
-        "https://huggingface.co/api/models/" + repo + "?blobs=true", timeout=30
+        f"https://huggingface.co/api/models/{repo}/revision/{rev}?blobs=true", timeout=30
     ) as f:
         info = json.load(f)
-    rev = info["sha"]
-    if not re.fullmatch("[a-f0-9]{40}", rev):
+    if info["sha"] != rev:
         raise ValidationError("Invalid model revision")
     folder = Path("artifacts/screen") / rev
     folder.mkdir(exist_ok=True, parents=True)
@@ -79,7 +82,9 @@ def snapshot(repo: str) -> tuple[Path, str, str]:
             if out.tell() != item["size"]:
                 raise ValidationError("Truncated snapshot")
         hashes[name] = digest.hexdigest()
-        if name == "model.safetensors" and hashes[name] != item["lfs"]["sha256"]:
+        if name == "model.safetensors" and (
+            hashes[name] != item["lfs"]["sha256"] or hashes[name] != spec["sha256"]
+        ):
             raise ValidationError("Weight digest mismatch")
     return folder, rev, hashes["model.safetensors"]
 

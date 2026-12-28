@@ -27,6 +27,8 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
                     "model": MODELS[0],
                     "done": True,
                     "done_reason": "stop",
+                    "prompt_eval_count": 57,
+                    "eval_count": 9,
                     "message": {"role": "assistant", "content": answer},
                 },
             )
@@ -43,7 +45,10 @@ class ReviewTests(unittest.IsolatedAsyncioTestCase):
                 return_value=client(transport=httpx.MockTransport(response)),
             ):
                 if answer == '{"stance":"support"}':
-                    self.assertEqual(vote(MODELS[0], []), "support")
+                    self.assertEqual(
+                        vote(MODELS[0], []),
+                        {"vote": "support", "input_tokens": 57, "output_tokens": 9},
+                    )
                 else:
                     with self.assertRaises(ValueError):
                         vote(MODELS[0], [])

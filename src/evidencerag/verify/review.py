@@ -23,6 +23,8 @@ class ReviewState(TypedDict, total=False):
     quote: str
     stance: str
     vote: str
+    input_tokens: int
+    output_tokens: int
     outcome: str
 
 
@@ -32,7 +34,7 @@ def eligible(state: ReviewState) -> bool:
     )
 
 
-def vote(model: str, prompt: list[dict]) -> str:
+def vote(model: str, prompt: list[dict]) -> ReviewState:
     if model not in MODELS:
         raise ValidationError("Unknown local model.")
     payload = {
@@ -63,7 +65,18 @@ def vote(model: str, prompt: list[dict]) -> str:
     ):
         raise ValidationError("Invalid local review.")
     result = json.loads(obj["message"]["content"], object_pairs_hook=unique_fields)
-    return Vote.model_validate(result).stance
+    stance = Vote.model_validate(result).stance
+    usage = {}
+    for label, key, limit in (
+        ("input_tokens", "prompt_eval_count", 2048),
+        ("output_tokens", "eval_count", 48),
+    ):
+        value = obj.get(key)
+        if value is not None:
+            if type(value) is not int or not 0 <= value <= limit:
+                raise ValidationError("Invalid local token counts.")
+            usage[label] = value
+    return {"vote": stance, **usage}
 
 
 def review(model: str, claim: str, quote: str, stance: str) -> dict:
@@ -88,15 +101,13 @@ def review(model: str, claim: str, quote: str, stance: str) -> dict:
     def read(state: ReviewState) -> dict:
         record = json.dumps({"quote": state["quote"], "claim": state["claim"]})
         messages = prompt.format_messages(record=record)
-        return {
-            "vote": vote(
-                model,
-                [
-                    {"role": "user" if m.type == "human" else "system", "content": m.content}
-                    for m in messages
-                ],
-            )
-        }
+        return vote(
+            model,
+            [
+                {"role": "user" if m.type == "human" else "system", "content": m.content}
+                for m in messages
+            ],
+        )
 
     def compare(state: ReviewState) -> dict:
         return {"outcome": "agrees" if state.get("vote") == state["stance"] else "inspect"}
@@ -111,4 +122,10 @@ def review(model: str, claim: str, quote: str, stance: str) -> dict:
         result = graph.compile().invoke(
             {"claim": claim, "quote": quote, "stance": stance}, config={"recursion_limit": 5}
         )
-    return {"model": model, "stance": result.get("vote", "withheld"), "outcome": result["outcome"]}
+    return {
+        "model": model,
+        "stance": result.get("vote", "withheld"),
+        "outcome": result["outcome"],
+        "input_tokens": result.get("input_tokens"),
+        "output_tokens": result.get("output_tokens"),
+    }
