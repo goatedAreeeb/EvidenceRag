@@ -27,10 +27,14 @@ jobs:
       - run: python -m evidencerag fetch && python -m evidencerag.assets
       - name: Start loopback-only Ollama and download the Apache 2.0 model
         run: |
-          docker run -d --name model -e OLLAMA_NO_CLOUD=1 -p 127.0.0.1:11434:11434 ollama/ollama:0.40.26
-          curl -fsS --retry 10 --retry-connrefused http://127.0.0.1:11434/api/version
-          docker exec model ollama pull qwen2.5:1.5b > /dev/null 2>&1
+          docker run -d --name model -e OLLAMA_NO_CLOUD=1 -p 127.0.0.1:11434:11434 ollama/ollama@sha256:668c3d617fb5909328accbb74eb435e2fde5573a6b8227636c6d90fa0abf52b5
+          curl -fsS --max-time 3 --retry 20 --retry-all-errors --retry-delay 2 http://127.0.0.1:11434/api/version
+          docker exec model ollama pull qwen2.5:1.5b > "$RUNNER_TEMP/pull.log" 2>&1 || {
+            tail -c 600 "$RUNNER_TEMP/pull.log"
+            exit 1
+          }
           docker exec model ollama show qwen2.5:1.5b
+          curl -fsS --max-time 120 http://127.0.0.1:11434/api/generate -d '{"model":"qwen2.5:1.5b","stream":false,"keep_alive":"2m","options":{"num_ctx":2048}}' > /dev/null
       - run: python -m eval.review_smoke
       - uses: actions/upload-artifact@v6
         with:
