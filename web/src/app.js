@@ -66,7 +66,8 @@ function render(result) {
       "Inspect the ranked papers or enter a full statement to check a claim." : card.summary));
     for (const cite of card.citations) {
       const link = node("button", null, "cite");
-      link.append(node("small", cite.stance.toUpperCase() + " · NLI score " + percent(cite.confidence)),
+      const label = result.verification_policy.version.startsWith("sentence-v2") ? "V2 ranking score" : "NLI score";
+      link.append(node("small", cite.stance.toUpperCase() + " · " + label + " " + cite.confidence.toFixed(3)),
         node("span", "“" + cite.quote + "”"),
         node("small", "Open paper " + cite.document_id + " · Characters " + cite.start + "–" + cite.end + " ↗"));
       link.addEventListener("click", () => inspect(cite.span_id,cite));
@@ -93,21 +94,28 @@ function render(result) {
   message(seen.size + " distinct papers · " + result.claims.reduce((n,c)=>n+c.checked,0) + " sentences checked");
   ui.resultTitle.focus();
 }
+function syncVersion() {
+  const experimental = ui.verifier.value === "v2";
+  if (experimental) ui.strategy.value = "hybrid";
+  ui.strategy.disabled = experimental;
+}
+ui.verifier.onchange = syncVersion;
 ui.form.addEventListener("submit", async event => {
   event.preventDefault();
   if (!corpus || ui.submit.disabled) return;
   ++reading;
   ui.submit.disabled = true;
-  ui.query.readOnly = ui.strategy.disabled = ui.budget.disabled = true;
+  ui.query.readOnly = ui.verifier.disabled = ui.strategy.disabled = ui.budget.disabled = true;
   ui.output.hidden = true;
   message("Retrieving papers and checking evidence…");
   try {
     render(await api("/v1/answers", {method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({query:ui.query.value.trim(), corpus_id:corpus.corpus_id,
-        evidence_budget:Number(ui.budget.value),strategy:ui.strategy.value})}));
+        evidence_budget:Number(ui.budget.value),strategy:ui.strategy.value,verifier:ui.verifier.value})}));
   } catch (err) { message(err.message,true); }
   finally {
-    ui.submit.disabled = ui.query.readOnly = ui.strategy.disabled = ui.budget.disabled = false;
+    ui.submit.disabled = ui.query.readOnly = ui.verifier.disabled = ui.budget.disabled = false;
+    syncVersion();
   }
 });
 
@@ -122,7 +130,14 @@ ui.metrics.onclick = async () => {
   navigate(true);
   ui.runs.replaceChildren(node("p","Loading measurements…"));
   try {
-    const {runs} = await api("/v1/experiments");
+    const {runs,audit} = await api("/v1/experiments");
+    ui.comparison.hidden = !audit;
+    ui.comparisonRows.replaceChildren();
+    for (const [version, row] of Object.entries(audit || {})) {
+      const line = ui.comparisonRows.insertRow();
+      for (const cell of [version.toUpperCase(),percent(row.accuracy),percent(row.citation_precision),
+        percent(row.any_complete_rationale),Math.round(row.ms.p95)+" ms"]) line.insertCell().textContent = cell;
+    }
     ui.quality.hidden = !runs.some(run => run.split === "held-out" &&
       run.sample_count === 300 && corpus.corpus_id === "scifact");
     ui.runs.replaceChildren();
@@ -158,6 +173,7 @@ async function init() {
     ui.state.className = "state ready";
     const demo = corpus.corpus_id === "fixture";
     ui.limits.hidden = demo;
+    ui.versionLabel.hidden = !corpus.v2_verification_id;
     ui.corpus.textContent = (demo ? "Synthetic fixture" : "SciFact") + " · " +
       corpus.documents.toLocaleString("en-US") + " abstracts";
     ui.examples.append(node("span","Try an example"));

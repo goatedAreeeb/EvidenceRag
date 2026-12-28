@@ -15,6 +15,21 @@ class FullDemo(unittest.IsolatedAsyncioTestCase):
         ) as client:
             ready = (await client.get("/ready")).json()
             self.assertEqual(ready["documents"], 5183)
+            experiment = (await client.get("/v1/experiments")).json()
+            self.assertEqual(experiment["audit"]["v2"]["n"], 150)
+            payload = {
+                "corpus_id": "scifact",
+                "query": "Sleep deprivation impairs memory.",
+                "verifier": "v2",
+            }
+            check = (await client.post("/v1/answers", json=payload)).json()
+            self.assertEqual(check["verification_id"], ready["v2_verification_id"])
+            self.assertNotEqual(check["verification_id"], ready["verification_id"])
+            for c in check["claims"][0]["citations"]:
+                raw = (await client.get("/v1/evidence/" + c["span_id"])).json()
+                self.assertEqual(raw["text"][c["start"] : c["end"]], c["quote"])
+            invalid = await client.post("/v1/answers", json={**payload, "strategy": "bm25"})
+            self.assertEqual(invalid.status_code, 422)
             runs = (await client.get("/v1/experiments")).json()["runs"]
             self.assertEqual([r["sample_count"] for r in runs], [743, 300])
             for run in runs:

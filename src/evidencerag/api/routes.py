@@ -23,6 +23,7 @@ from ..ingest.manifest import load_dataset
 from ..retrieval.engine import Engine
 from ..routing.planner import answer
 from ..verify.claims import Verifier
+from ..verify.learned import LearnedVerifier
 
 WEB = Path("web/src")
 SESSION = "evidence_session"
@@ -42,6 +43,7 @@ class Search(Query):
 
 class Check(Query):
     evidence_budget: int = Field(default=20, ge=4, le=20)
+    verifier: Literal["v1", "v2"] = "v1"
 
 
 def error(request: Request, status: int, code: str, message: str) -> JSONResponse:
@@ -62,16 +64,18 @@ def create_app(name: str = "scifact") -> FastAPI:
     data = load_dataset(name)
     engine = Engine(data)
     verifier = Verifier(data, engine.dense.tokenizer)
+    learned = LearnedVerifier(verifier, engine.dense) if name == "scifact" else None
     reports: OrderedDict[tuple[str, str], bytes] = OrderedDict()
     compute = Lock()
     storage = Lock()
-    app = FastAPI(title="EvidenceRAG", version="1.0.0", docs_url=None, redoc_url=None)
+    app = FastAPI(title="EvidenceRAG", version="2.0.0-rc1", docs_url=None, redoc_url=None)
     ready = {
         "corpus_id": name,
         "documents": len(data.passages),
         "dataset_manifest_id": data.manifest_id,
         "retrieval_id": engine.settings.identity,
         "verification_id": verifier.policy.identity,
+        "v2_verification_id": learned.policy.identity if learned else None,
         "models": {k: ASSETS[k]["model"] for k in ("dense", "cross", "nli")},
     }
 
@@ -156,7 +160,28 @@ def create_app(name: str = "scifact") -> FastAPI:
                     runs.append(
                         {k: run[k] for k in ("split", "sample_count", "results", "config_id")}
                     )
-        return {"runs": runs}
+        output = {"runs": runs}
+        path = Path("experiments/v2-audit.json")
+        if learned and path.is_file():
+            record = json.loads(path.read_bytes())
+            if record["dataset"] == data.manifest_id and (
+                record["policies"]
+                == {"v1": verifier.policy.identity, "v2": learned.policy.identity}
+            ):
+                output["audit"] = {
+                    k: {
+                        field: v[field]
+                        for field in (
+                            "n",
+                            "accuracy",
+                            "citation_precision",
+                            "any_complete_rationale",
+                            "ms",
+                        )
+                    }
+                    for k, v in record["scores"].items()
+                }
+        return output
 
     def perform(req: Request, body: Query, operation):
         if body.corpus_id != name:
@@ -184,7 +209,10 @@ def create_app(name: str = "scifact") -> FastAPI:
     def answers(req: Request, body: Check):
         def execute():
             start = perf_counter()
-            result = answer(engine, verifier, body.query, body.evidence_budget, body.strategy)
+            active = learned if body.verifier == "v2" else verifier
+            if active is None or (body.verifier == "v2" and body.strategy != "hybrid"):
+                raise ValidationError("V2 requires SciFact and hybrid search.")
+            result = answer(engine, active, body.query, body.evidence_budget, body.strategy)
             cookie = req.cookies.get(SESSION, "")
             if not re.fullmatch("[0-9a-f]{64}", cookie):
                 cookie = secrets.token_hex(32)

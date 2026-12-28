@@ -26,12 +26,13 @@
 <div class="controls">
 <label>Retrieval<select id="strategy"><option value="hybrid">Hybrid</option><option value="bm25">BM25</option><option value="dense">MiniLM</option><option value="reranked">Hybrid + reranker</option></select></label>
 <label>Budget<select id="budget"><option value="20">20 papers</option><option value="10">10 papers</option><option value="5">5 papers</option></select></label>
+<label id="versionLabel" hidden>Verifier<select id="verifier"><option value="v1">V1 · Baseline</option><option value="v2">V2 · Experimental</option></select></label>
 <button type="submit" class="primary" id="submit" disabled>Examine evidence <span aria-hidden="true">↗</span></button>
 </div>
 </form>
 <div class="examples" id="examples"></div>
 <p id="status" role="status"></p>
-<p class="caution" id="limits" hidden><strong>Experimental verdicts.</strong> On 300 SciFact claims, hybrid search with verification matched the reference label in 120 cases. It abstained on 261 claims. Check the original sentences before drawing conclusions.</p>
+<p class="caution" id="limits" hidden>Check the highlighted sentences before relying on a verdict. See Benchmarks for measured accuracy and known errors.</p>
 <section id="output" hidden aria-label="Evidence report">
 <div class="reportbar"><h2 tabindex="-1" id="resultTitle">Evidence report</h2><a id="download" download>Export JSON ↓</a></div>
 <div class="columns"><div id="cards"></div><aside><h3>Retrieved papers</h3><div id="papers"></div></aside></div>
@@ -46,9 +47,17 @@
 <section id="dashboard" hidden>
 <div class="intro"><div class="eyebrow">Retrieval evaluation</div><h1>Benchmark results</h1><p>Document retrieval quality and search time on a single CPU worker.</p></div>
 <div id="runs"></div>
+<section id="comparison" class="run" hidden>
+<div class="eyebrow">Internal comparison · SciFact</div>
+<h2>How does V2 change the evidence?</h2>
+<p>Both verifiers saw the same 150 development claims. V2 found more complete rationales but also made more unsupported calls. The accuracy difference is inconclusive.</p>
+<table><thead><tr><th>Version</th><th>Accuracy</th><th>Citation precision</th><th>Complete rationale</th><th>Verifier P95</th></tr></thead><tbody id="comparisonRows"></tbody></table>
+<small>Complete rationale counts claims with at least one whole annotated evidence set among the 86 claims with evidence. These claims are separate from the 300-question V1 benchmark.</small>
+</section>
 <section id="quality" class="run" hidden>
 <div class="eyebrow">Claim verification · SciFact</div>
 <h2>What happened after retrieval?</h2>
+<p>On 300 SciFact claims, V1 hybrid search with verification matched the reference label in 120 cases. It abstained on 261 claims.</p>
 <p>The frozen hybrid system found relevant documents, but often lacked enough evidence to choose a verdict. Of 36 directional answers, 17 matched the reference stance. Three more reports showed conflicting evidence.</p>
 <table>
 <caption>Hybrid verdicts against human annotations · 300 claims</caption>
