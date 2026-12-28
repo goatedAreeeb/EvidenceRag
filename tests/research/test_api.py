@@ -95,6 +95,20 @@ class LocalService(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(res.json()["status"], "abstained")
         self.assertFalse(any(c["citations"] for c in res.json()["claims"]))
 
+    async def test_exact_repeat_avoids_work_and_isolates_clients(self):
+        first = await self.client.post("/v1/answers", json=REQUEST)
+        self.assertEqual(first.headers["x-report-cache"], "miss")
+        with patch("evidencerag.api.routes.answer") as infer:
+            cached = await self.client.post("/v1/answers", json=REQUEST)
+            self.assertEqual(cached.headers["x-report-cache"], "hit")
+            self.assertEqual(first.content, cached.content)
+            infer.assert_not_called()
+        other = await self.client.post("/v1/answers", json={**REQUEST, "strategy": "dense"})
+        self.assertEqual(other.headers["x-report-cache"], "miss")
+        self.client.cookies.clear()
+        fresh = await self.client.post("/v1/answers", json=REQUEST)
+        self.assertEqual(fresh.headers["x-report-cache"], "miss")
+
     async def test_timeout_and_inference_error(self):
         with patch("evidencerag.api.routes.TIMEOUT_SECONDS", 0):
             res = await self.client.get("/ready")

@@ -1,0 +1,29 @@
+{
+  "cpu": "Intel64 Family 6 Model 183 Stepping 1, GenuineIntel",
+  "dataset": "3a363595a8fcb26705f261af5408f571a297939a91516e93fd8db73fbff242ca",
+  "dependencies": {
+    "fastapi": "0.111.0",
+    "httpx": "0.28.1",
+    "numpy": "1.26.4",
+    "torch": "2.3.1",
+    "transformers": "4.41.2"
+  },
+  "ids": "346e5b8bac11df58edd2b59afee65b2591893636abaa520bb6b261a7f97a5431",
+  "latency_ms": {
+    "hit": {
+      "p50": 2.4639000184834003,
+      "p95": 2.763599972240627
+    },
+    "miss": {
+      "p50": 400.5032000131905,
+      "p95": 730.2604999858886
+    }
+  },
+  "method": "One sequential in-process ASGI client. Startup excluded. First 24 fit groups.",
+  "n": 24,
+  "policy": "6d8b823f11f8ab6dadc3596c81e99a2c6ec02be3c36757023962d13742c4a829",
+  "python": "3.12.8",
+  "retrieval": "19b5e93c75df539434a47bfe4c265da874d6b38ce3fce7f7c0a2533cadc1d30d",
+  "seed": 20261228,
+  "threads": 4
+}

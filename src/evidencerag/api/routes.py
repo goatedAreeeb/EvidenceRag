@@ -4,7 +4,6 @@ import asyncio
 import json
 import re
 import secrets
-from collections import OrderedDict
 from dataclasses import asdict
 from pathlib import Path
 from threading import Lock
@@ -18,13 +17,14 @@ from pydantic import BaseModel, ConfigDict, Field
 from starlette.exceptions import HTTPException
 
 from ..assets import ASSETS
-from ..core import ValidationError, encode
+from ..core import ValidationError, encode, fingerprint
 from ..ingest.manifest import load_dataset
 from ..retrieval.engine import Engine
 from ..routing.planner import answer
 from ..verify.claims import Verifier
 from ..verify.learned import LearnedVerifier
 from ..verify.review import MODELS, review
+from .reports import Reports
 
 WEB = Path("web/src")
 SESSION = "evidence_session"
@@ -74,9 +74,8 @@ def create_app(name: str = "scifact", review_model: str | None = None) -> FastAP
     engine = Engine(data)
     verifier = Verifier(data, engine.dense.tokenizer)
     learned = LearnedVerifier(verifier, engine.dense) if name == "scifact" else None
-    reports: OrderedDict[tuple[str, str], bytes] = OrderedDict()
+    reports = Reports()
     compute = Lock()
-    storage = Lock()
     app = FastAPI(title="EvidenceRAG", version="2.0.0-rc1", docs_url=None, redoc_url=None)
     ready = {
         "corpus_id": name,
@@ -217,26 +216,36 @@ def create_app(name: str = "scifact", review_model: str | None = None) -> FastAP
 
     @app.post("/v1/answers")
     def answers(req: Request, body: Check):
+        start = perf_counter()
+        cookie = req.cookies.get(SESSION, "")
+        if not re.fullmatch("[0-9a-f]{64}", cookie):
+            cookie = secrets.token_hex(32)
+        request_key = fingerprint(body.model_dump())
+        cached = reports.repeat(cookie, request_key)
+        if cached is not None:
+            return Response(
+                cached,
+                media_type="application/json",
+                headers={
+                    "X-Report-Cache": "hit",
+                    "Server-Timing": f"cache;dur={(perf_counter() - start) * 1000:.2f}",
+                },
+            )
+
         def execute():
-            start = perf_counter()
             active = learned if body.verifier == "v2" else verifier
             if active is None or (body.verifier == "v2" and body.strategy != "hybrid"):
                 raise ValidationError("V2 requires SciFact and hybrid search.")
             result = answer(engine, active, body.query, body.evidence_budget, body.strategy)
-            cookie = req.cookies.get(SESSION, "")
-            if not re.fullmatch("[0-9a-f]{64}", cookie):
-                cookie = secrets.token_hex(32)
-            key = (cookie, result["report_id"])
             payload = encode(result)
-            with storage:
-                reports[key] = payload
-                reports.move_to_end(key)
-                while len(reports) > 64:
-                    reports.popitem(last=False)
+            reports.put(cookie, result["report_id"], request_key, payload)
             response = Response(
                 payload,
                 media_type="application/json",
-                headers={"Server-Timing": f"inference;dur={(perf_counter() - start) * 1000:.2f}"},
+                headers={
+                    "X-Report-Cache": "miss",
+                    "Server-Timing": f"inference;dur={(perf_counter() - start) * 1000:.2f}",
+                },
             )
             response.set_cookie(SESSION, cookie, httponly=True, samesite="strict")
             return response
@@ -245,8 +254,7 @@ def create_app(name: str = "scifact", review_model: str | None = None) -> FastAP
 
     @app.post("/v2/review")
     def second_reading(req: Request, body: ReviewRequest):
-        with storage:
-            raw = reports.get((req.cookies.get(SESSION, ""), body.report_id))
+        raw = reports.get(req.cookies.get(SESSION, ""), body.report_id)
         if raw and review_model:
             for card in json.loads(raw)["claims"]:
                 for citation in card["citations"]:
@@ -276,8 +284,7 @@ def create_app(name: str = "scifact", review_model: str | None = None) -> FastAP
 
     @app.get("/v1/reports/{report_id}")
     def report(req: Request, report_id: str, download: bool = False):
-        with storage:
-            raw = reports.get((req.cookies.get(SESSION, ""), report_id))
+        raw = reports.get(req.cookies.get(SESSION, ""), report_id)
         if raw is None:
             return error(req, 404, "SCOPE", "Report unavailable in this session.")
         headers = (

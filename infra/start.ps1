@@ -3,6 +3,7 @@
 param(
     [ValidateSet('scifact','fixture')][string] $Dataset = 'scifact',
     [ValidateRange(1024,65535)][int] $Port = 18765,
+    [ValidateSet('qwen2.5:1.5b','llama3.2:1b')][string] $ReviewModel,
     [switch] $Check
 )
 
@@ -34,7 +35,11 @@ try {
         $Pattern = if ($Dataset -eq 'fixture') { 'test_api.py' } else { 'full_demo.py' }
         & $Python -m unittest discover -s tests/research -p $Pattern -v
     } else {
-        & $Python -m evidencerag.api --dataset $Dataset --port $Port
+        $Options = @('--dataset', $Dataset, '--port', $Port)
+        if ($ReviewModel) {
+            $Options += @('--review-model', $ReviewModel)
+        }
+        & $Python -m evidencerag.api @Options
     }
     if ($LASTEXITCODE -ne 0) {
         throw 'EvidenceRAG stopped. Check the setup instructions in docs/RESEARCH_SETUP.md and the selected port.'
