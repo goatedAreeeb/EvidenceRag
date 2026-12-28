@@ -13,6 +13,7 @@ class PrivateTests(unittest.TestCase):
                 [],
                 {"operation": "ready", "extra": True},
                 {**data, "corpus_id": "fixture"},
+                {**data, "query": " "},
                 {**data, "x": "private"},
                 {**data, "query": "x" * 20000},
                 {**data, "verifier": "v2", "strategy": "bm25"},
@@ -24,7 +25,7 @@ class PrivateTests(unittest.TestCase):
 
     def test_error_redaction(self):
         with (
-            patch("evidencerag.api.private.services", side_effect=RuntimeError("sensitive")),
+            patch("evidencerag.api.private.services", side_effect=ValueError("sensitive")),
             self.assertLogs("evidencerag.api.private", level="ERROR") as logs,
             self.assertRaisesRegex(RuntimeError, "^Inference unavailable$"),
         ):

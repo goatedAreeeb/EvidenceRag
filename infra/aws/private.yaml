@@ -1,0 +1,158 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: EvidenceRAG private CPU inference and a one-shot image builder.
+Parameters:
+  Revision:
+    Type: String
+    AllowedPattern: '^[0-9a-f]{40}$'
+    Description: Reviewed immutable goatedAreeeb/EvidenceRag commit
+  ImageDigest:
+    Type: String
+    Default: ''
+    AllowedPattern: '^$|^sha256:[0-9a-f]{64}$'
+    Description: Leave empty for bootstrap. Use an existing verified digest for release.
+Conditions:
+  Deploy: !Not [!Equals [!Ref ImageDigest, '']]
+Resources:
+  Images:
+    Type: AWS::ECR::Repository
+    Properties:
+      ImageTagMutability: IMMUTABLE
+      EmptyOnDelete: true
+      EncryptionConfiguration:
+        EncryptionType: AES256
+      RepositoryPolicyText:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: LambdaPull
+            Effect: Allow
+            Action: ['ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer']
+            Principal:
+              Service: lambda.amazonaws.com
+            Condition:
+              ArnLike:
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-verify*'
+  BuildLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/codebuild/${AWS::StackName}-image'
+      RetentionInDays: 3
+  BuildIdentity:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: codebuild.amazonaws.com}
+            Action: 'sts:AssumeRole'
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+                aws:SourceArn: !Sub 'arn:${AWS::Partition}:codebuild:${AWS::Region}:${AWS::AccountId}:project/${AWS::StackName}-image'
+      Policies:
+        - PolicyName: PushOneRepository
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: 'ecr:GetAuthorizationToken'
+                Resource: '*'
+              - Effect: Allow
+                Action: ['ecr:BatchCheckLayerAvailability', 'ecr:CompleteLayerUpload', 'ecr:InitiateLayerUpload', 'ecr:PutImage', 'ecr:UploadLayerPart', 'ecr:BatchGetImage', 'ecr:GetDownloadUrlForLayer']
+                Resource: !GetAtt Images.Arn
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !GetAtt BuildLogs.Arn
+  Builder:
+    Type: AWS::CodeBuild::Project
+    Properties:
+      Name: !Sub '${AWS::StackName}-image'
+      ServiceRole: !GetAtt BuildIdentity.Arn
+      TimeoutInMinutes: 20
+      QueuedTimeoutInMinutes: 10
+      ConcurrentBuildLimit: 1
+      Artifacts: {Type: NO_ARTIFACTS}
+      LogsConfig:
+        CloudWatchLogs:
+          Status: ENABLED
+          GroupName: !Ref BuildLogs
+      Environment:
+        Type: LINUX_CONTAINER
+        ComputeType: BUILD_GENERAL1_SMALL
+        Image: aws/codebuild/standard:7.0
+        PrivilegedMode: true
+        EnvironmentVariables:
+          - Name: REPOSITORY
+            Value: !GetAtt Images.RepositoryUri
+          - Name: REVISION
+            Value: !Ref Revision
+      Source:
+        Type: NO_SOURCE
+        BuildSpec: |
+          version: 0.2
+          env:
+            shell: bash
+          phases:
+            build:
+              commands:
+                - |
+                  set -euo pipefail
+                  [[ "$REVISION" =~ ^[a-f0-9]{40}$ ]]
+                  git init source
+                  cd source
+                  git fetch --depth 1 https://github.com/goatedAreeeb/EvidenceRag.git "$REVISION"
+                  git checkout --detach FETCH_HEAD
+                  test "$(git rev-parse HEAD)" = "$REVISION"
+                  docker build --platform linux/amd64 --provenance=false -t "$REPOSITORY:$REVISION" .
+                  docker run --rm --network none --read-only --tmpfs /tmp:rw,nosuid,size=384m --entrypoint python "$REPOSITORY:$REVISION" container_smoke.py
+                  aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "${REPOSITORY%%/*}"
+                  docker push "$REPOSITORY:$REVISION"
+  RuntimeLogs:
+    Type: AWS::Logs::LogGroup
+    Condition: Deploy
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${AWS::StackName}-verify'
+      RetentionInDays: 3
+  RuntimeIdentity:
+    Type: AWS::IAM::Role
+    Condition: Deploy
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: {Service: lambda.amazonaws.com}
+            Action: 'sts:AssumeRole'
+      Policies:
+        - PolicyName: LogToOneGroup
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
+                Resource: !GetAtt RuntimeLogs.Arn
+  Verifier:
+    Type: AWS::Lambda::Function
+    Condition: Deploy
+    Properties:
+      FunctionName: !Sub '${AWS::StackName}-verify'
+      Architectures: [x86_64]
+      MemorySize: 4096
+      Timeout: 60
+      Role: !GetAtt RuntimeIdentity.Arn
+      PackageType: Image
+      Code:
+        ImageUri: !Sub '${Images.RepositoryUri}@${ImageDigest}'
+      LoggingConfig:
+        LogGroup: !Ref RuntimeLogs
+        LogFormat: JSON
+        ApplicationLogLevel: WARN
+        SystemLogLevel: INFO
+Outputs:
+  Builder:
+    Value: !Ref Builder
+  Repository:
+    Value: !Ref Images
+  Function:
+    Condition: Deploy
+    Value: !Ref Verifier

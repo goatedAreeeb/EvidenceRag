@@ -6,7 +6,7 @@ from functools import lru_cache
 from ..core import ValidationError, encode, fingerprint
 from ..ingest.manifest import load_dataset
 from ..retrieval.engine import Engine
-from ..routing.planner import answer
+from ..routing.planner import answer, plan
 from ..verify.claims import Verifier
 from ..verify.learned import LearnedVerifier
 from .routes import Check
@@ -26,18 +26,23 @@ def handler(event: object, context: object) -> dict:
     try:
         if type(event) is not dict or len(encode(event)) > 16384:
             raise ValidationError("Request limit exceeded.")
-        if event == {"operation": "ready"}:
-            engine, versions = services()
+        body = None
+        if event != {"operation": "ready"}:
+            body = Check.model_validate(event)
+            if body.corpus_id != "scifact" or (body.verifier == "v2" and body.strategy != "hybrid"):
+                raise ValidationError("Unsupported corpus or policy.")
+            plan(body.query, body.evidence_budget)
+    except (ValueError, TypeError, RecursionError):
+        return {"status": "error", "code": "INVALID_REQUEST"}
+    try:
+        engine, versions = services()
+        if body is None:
             return {
                 "status": "ready",
                 "documents": len(engine.dataset.passages),
                 "manifest": engine.dataset.manifest_id,
                 "verifiers": {name: v.policy.identity for name, v in versions.items()},
             }
-        body = Check.model_validate(event)
-        if body.corpus_id != "scifact" or (body.verifier == "v2" and body.strategy != "hybrid"):
-            raise ValidationError("Unsupported corpus or policy.")
-        engine, versions = services()
         report = answer(
             engine, versions[body.verifier], body.query, body.evidence_budget, body.strategy
         )
@@ -47,8 +52,6 @@ def handler(event: object, context: object) -> dict:
         ):
             raise RuntimeError("Integrity failure")
         return {"status": "ok", "report": report}
-    except (ValueError, TypeError, RecursionError):
-        return {"status": "error", "code": "INVALID_REQUEST"}
     except Exception:
         logger.error("Private inference unavailable")
         raise RuntimeError("Inference unavailable") from None
