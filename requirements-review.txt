@@ -1,0 +1,3 @@
+# Optional local citation review, install after requirements-app.txt
+langchain-core==1.9.7
+langgraph==1.3.6

@@ -24,6 +24,7 @@ from ..retrieval.engine import Engine
 from ..routing.planner import answer
 from ..verify.claims import Verifier
 from ..verify.learned import LearnedVerifier
+from ..verify.review import MODELS, review
 
 WEB = Path("web/src")
 SESSION = "evidence_session"
@@ -60,7 +61,15 @@ def error(request: Request, status: int, code: str, message: str) -> JSONRespons
     )
 
 
-def create_app(name: str = "scifact") -> FastAPI:
+class ReviewRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    report_id: str = Field(pattern="^[0-9a-f]{64}$")
+    citation_id: str = Field(pattern="^[0-9a-f]{64}$")
+
+
+def create_app(name: str = "scifact", review_model: str | None = None) -> FastAPI:
+    if review_model is not None and review_model not in MODELS:
+        raise ValidationError("Unknown review model.")
     data = load_dataset(name)
     engine = Engine(data)
     verifier = Verifier(data, engine.dense.tokenizer)
@@ -71,6 +80,7 @@ def create_app(name: str = "scifact") -> FastAPI:
     app = FastAPI(title="EvidenceRAG", version="2.0.0-rc1", docs_url=None, redoc_url=None)
     ready = {
         "corpus_id": name,
+        "review_model": review_model,
         "documents": len(data.passages),
         "dataset_manifest_id": data.manifest_id,
         "retrieval_id": engine.settings.identity,
@@ -232,6 +242,29 @@ def create_app(name: str = "scifact") -> FastAPI:
             return response
 
         return perform(req, body, execute)
+
+    @app.post("/v2/review")
+    def second_reading(req: Request, body: ReviewRequest):
+        with storage:
+            raw = reports.get((req.cookies.get(SESSION, ""), body.report_id))
+        if raw and review_model:
+            for card in json.loads(raw)["claims"]:
+                for citation in card["citations"]:
+                    if citation["citation_id"] != body.citation_id:
+                        continue
+                    if not compute.acquire(blocking=False):
+                        return error(req, 429, "BUSY", "Another inference is running.")
+                    try:
+                        return review(
+                            review_model, card["claim"], citation["quote"], citation["stance"]
+                        )
+                    except Exception:
+                        return error(
+                            req, 503, "REVIEW", "Local review unavailable. Report unchanged."
+                        )
+                    finally:
+                        compute.release()
+        return error(req, 404, "SCOPE", "Review unavailable in this session.")
 
     @app.get("/v1/evidence/{span_id}")
     def evidence(req: Request, span_id: str):

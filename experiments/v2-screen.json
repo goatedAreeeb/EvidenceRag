@@ -1,0 +1,85 @@
+{
+  "run": "https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52285205392",
+  "commit": "928171b5ffa398c3af240aa69c50a8bc6903ffe1",
+  "platform": "ubuntu-24.04 GitHub Actions x86_64 CPU, 2 torch threads",
+  "queries": "341f4a681991b5877e45268e7a0c6772bb6741ba0724822f712819c61c9db45e",
+  "seed": 20261228,
+  "bm25": {
+    "n": 64,
+    "seconds": 0.001,
+    "Recall@1": 0.6237,
+    "nDCG@1": 0.67188,
+    "MRR@1": 0.67188,
+    "Recall@5": 0.80078,
+    "nDCG@5": 0.73073,
+    "MRR@5": 0.71641
+  },
+  "mini": {
+    "n": 64,
+    "seconds": 9.671,
+    "Recall@1": 0.49479,
+    "nDCG@1": 0.53125,
+    "MRR@1": 0.53125,
+    "Recall@5": 0.75391,
+    "nDCG@5": 0.65374,
+    "MRR@5": 0.62682
+  },
+  "tiny": {
+    "n": 64,
+    "seconds": 1.055,
+    "Recall@1": 0.46745,
+    "nDCG@1": 0.51562,
+    "MRR@1": 0.51562,
+    "Recall@5": 0.70703,
+    "nDCG@5": 0.6176,
+    "MRR@5": 0.59219
+  },
+  "bert": {
+    "gold_sentences": 47,
+    "correct": 13,
+    "seconds": 0.614
+  },
+  "BAAI/bge-small-en-v1.5": {
+    "revision": "5c38ec7c405ec4b44b94cc5a9bb96e735b38267a",
+    "sha256": "3c9f31665447c8911517620762200d2245a2518d6e7208acc78cd9db317e21ad",
+    "n": 64,
+    "seconds": 16.762,
+    "Recall@1": 0.4987,
+    "nDCG@1": 0.54688,
+    "MRR@1": 0.54688,
+    "Recall@5": 0.80078,
+    "nDCG@5": 0.69335,
+    "MRR@5": 0.66406
+  },
+  "intfloat/e5-small-v2": {
+    "revision": "ffb93f3bd4047442299a41ebb6fa998a38507c52",
+    "sha256": "45bfa60070649aae2244fbc9d508537779b93b6f353c17b0f95ceccb1c5116c1",
+    "n": 64,
+    "seconds": 16.636,
+    "Recall@1": 0.5612,
+    "nDCG@1": 0.60938,
+    "MRR@1": 0.60938,
+    "Recall@5": 0.80078,
+    "nDCG@5": 0.71182,
+    "MRR@5": 0.68802
+  },
+  "BAAI/bge-reranker-base": {
+    "revision": "2cfc18c9415c912f9d8155881c133215df768a70",
+    "sha256": "ced967c45fd1902eb92716c9ceeca7c95a936770ea9db611f5a841b926e33fbd",
+    "n": 64,
+    "seconds": 57.576,
+    "Recall@1": 0.5612,
+    "nDCG@1": 0.60938,
+    "MRR@1": 0.60938,
+    "Recall@5": 0.75391,
+    "nDCG@5": 0.68958,
+    "MRR@5": 0.67318
+  },
+  "cross-encoder/nli-deberta-v3-small": {
+    "revision": "fa2804872c3b4bd748f38c0185cc85775361e735",
+    "sha256": "ebc79588dd73ccfb6a3f6078519cfbf512c5305384c5ea1845bc71cd32216e86",
+    "gold_sentences": 47,
+    "correct": 19,
+    "seconds": 3.173
+  }
+}

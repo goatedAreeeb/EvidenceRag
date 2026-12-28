@@ -72,6 +72,27 @@ function render(result) {
         node("small", "Open paper " + cite.document_id + " · Characters " + cite.start + "–" + cite.end + " ↗"));
       link.addEventListener("click", () => inspect(cite.span_id,cite));
       block.append(link);
+      if (corpus.review_model) {
+        const read = node("button", "Review quote with " + corpus.review_model, "paper");
+        const note = node("p", "");
+        note.setAttribute("role", "status");
+        read.onclick = async () => {
+          read.disabled = true;
+          note.textContent = "Reading this claim and quote locally…";
+          try {
+            const vote = await api("/v2/review", {method:"POST",headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({report_id:result.report_id,citation_id:cite.citation_id})});
+            note.textContent = vote.model + " · " + vote.stance + " · " +
+              (vote.outcome === "agrees" ? "Agrees with this citation." : "Inspect this citation carefully.") +
+              " The original report is unchanged.";
+          } catch (err) {
+            note.textContent = err.message;
+          } finally {
+            read.disabled = false;
+          }
+        };
+        block.append(read, note);
+      }
     }
     ui.cards.append(block);
     const step = trace.steps[i];
