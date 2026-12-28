@@ -67,6 +67,23 @@ def exercise() -> None:
                 report = json.loads(path.read_bytes())
             assert report["claims"][0]["citations"][0]["quote"] == CLAIM
             assert report["trace"]["strategy"] == "hybrid"
+            rating = page.locator(".reading select")
+            rating.select_option("contradiction")
+            with page.expect_download() as annotation:
+                page.locator("#saveReviews").click()
+            with tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / "ratings.json"
+                annotation.value.save_as(path)
+                saved = json.loads(path.read_bytes())
+            cite = report["claims"][0]["citations"][0]
+            assert saved["report_id"] == report["report_id"]
+            assert saved["ratings"] == [
+                {"citation_id": cite["citation_id"], "stance": "contradiction"}
+            ]
+            assert CLAIM not in json.dumps(saved)
+            expect(page.locator(".card .tag")).to_have_text("support")
+            rating.select_option("")
+            expect(page.locator("#annotations")).to_be_hidden()
             page.locator("summary").click()
             expect(page.locator("#trace")).to_contain_text(report["models"]["nli"]["revision"])
             page.locator("#metrics").click()

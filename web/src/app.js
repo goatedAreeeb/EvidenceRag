@@ -46,7 +46,44 @@ async function inspect(span, citation) {
     message(err.message, true);
   }
 }
+function ratingControl(citation, ratings) {
+  const label = node("label", "Your reading", "reading");
+  const choice = node("select");
+  choice.setAttribute("aria-label", "Rate evidence from paper " + citation.document_id +
+    ", sentence " + (citation.sentence + 1));
+  for (const [key, text] of [["", "Unrated"], ["support", "Supports"],
+    ["contradiction", "Contradicts"], ["insufficient", "Insufficient"]]) {
+    choice.add(new Option(text, key));
+  }
+  choice.onchange = () => {
+    if (choice.value) ratings.set(citation.citation_id, choice.value);
+    else ratings.delete(citation.citation_id);
+    ui.annotations.hidden = ratings.size === 0;
+    ui.annotationCount.textContent = ratings.size === 1 ? "1 rating" : ratings.size + " ratings";
+  };
+  label.append(choice);
+  return label;
+}
+
+function exportRatings(report, ratings) {
+  if (!ratings.size) return;
+  const payload = {schema:"evidencerag.ratings.v1", report_id:report.report_id,
+    dataset_manifest_id:report.dataset_manifest_id, verification_id:report.verification_id,
+    ratings:[...ratings].map(([citation_id, stance])=>({citation_id, stance}))};
+  const link = node("a");
+  link.href = URL.createObjectURL(new Blob([JSON.stringify(payload, null, 2)], {type:"application/json"}));
+  link.download = "ratings-" + report.report_id.slice(0,12) + ".json";
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+}
+
 function render(result) {
+  const ratings = new Map();
+  ui.annotations.hidden = true;
+  ui.saveReviews.onclick = () => exportRatings(result, ratings);
+  ui.methodNote.textContent = result.verification_policy.version.startsWith("sentence-v2")
+    ? "V2 · Experimental. Check each quote in context. The score ranks evidence and can be low even for a displayed verdict."
+    : "V1 · Baseline. Check each quote in the original abstract.";
   const trace = result.trace;
   ui.guide.hidden = true;
   ui.output.hidden = false;
@@ -71,7 +108,7 @@ function render(result) {
         node("span", "“" + cite.quote + "”"),
         node("small", "Open paper " + cite.document_id + " · Characters " + cite.start + "–" + cite.end + " ↗"));
       link.addEventListener("click", () => inspect(cite.span_id,cite));
-      block.append(link);
+      block.append(link, ratingControl(cite, ratings));
       if (corpus.review_model) {
         const read = node("button", "Review quote with " + corpus.review_model, "paper");
         const note = node("p", "");
