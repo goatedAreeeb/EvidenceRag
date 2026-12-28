@@ -1,0 +1,58 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Short-lived private ECR publisher for EvidenceRAG on GitHub Actions
+Parameters:
+  Repository:
+    Type: String
+    AllowedPattern: '^evidencerag-v2-images-[a-z0-9]+$'
+  Expires:
+    Type: String
+    Description: UTC cutoff for role assumption
+Resources:
+  Actions:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+  Publisher:
+    Type: AWS::IAM::Role
+    Properties:
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Ref Actions
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              DateLessThan:
+                aws:CurrentTime: !Ref Expires
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:repository_id: '1512610323'
+                token.actions.githubusercontent.com:repository_owner_id: '233434138'
+                token.actions.githubusercontent.com:sub:
+                  - 'repo:goatedAreeeb/EvidenceRag:ref:refs/heads/main'
+                  - 'repo:goatedAreeeb@233434138/EvidenceRag@1512610323:ref:refs/heads/main'
+              StringEqualsIfExists:
+                token.actions.githubusercontent.com:job_workflow_ref: 'goatedAreeeb/EvidenceRag/.github/workflows/publish.yml@refs/heads/main'
+      Policies:
+        - PolicyName: OneImageRepository
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Effect: Allow
+                Action:
+                  - ecr:BatchCheckLayerAvailability
+                  - ecr:CompleteLayerUpload
+                  - ecr:InitiateLayerUpload
+                  - ecr:PutImage
+                  - ecr:UploadLayerPart
+                  - ecr:BatchGetImage
+                Resource: !Sub 'arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${Repository}'
+Outputs:
+  Publisher:
+    Value: !GetAtt Publisher.Arn

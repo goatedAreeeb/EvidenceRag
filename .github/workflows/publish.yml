@@ -1,0 +1,78 @@
+name: Private ECR release
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/publish.yml"]
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  publish:
+    if: github.repository == 'goatedAreeeb/EvidenceRag' && github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || startsWith(github.event.head_commit.message, 'Prepare private ECR release'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      REVISION: "420b6540c2a0f25beccf95a599e6a9d0a6afc3c0"
+      AWS_REGION: us-east-1
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          ref: ${{ env.REVISION }}
+          path: release
+      - name: Prepare a one-use recipient for private routing metadata
+        id: envelope
+        run: |
+          python -m venv "$RUNNER_TEMP/tools"
+          "$RUNNER_TEMP/tools/bin/pip" install --only-binary=:all: PyNaCl==1.6.2
+          "$RUNNER_TEMP/tools/bin/python" infra/aws/destination.py prepare >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: recipient-${{ steps.envelope.outputs.recipient }}
+          path: ${{ runner.temp }}/recipient.txt
+          retention-days: 1
+          if-no-files-found: error
+      - name: Build and verify the reviewed commit without cloud credentials
+        working-directory: release
+        run: |
+          test "$(git rev-parse HEAD)" = "$REVISION"
+          docker build --platform linux/amd64 --provenance=false -t evidence:release .
+          docker run --rm --network none --memory=4g --cpus=2 --read-only --tmpfs /tmp:rw,nosuid,size=384m --entrypoint python evidence:release container_smoke.py
+          docker run --rm --network none --memory=4g --cpus=2 --read-only --tmpfs /tmp:rw,nosuid,size=384m -v "$PWD/tests/research/runtime_smoke.py:/check.py:ro" --entrypoint python evidence:release /check.py
+      - name: Resolve the one-run destination from this repository
+        id: target
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          file="infra/aws/dispatch/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.sealed"
+          for attempt in {1..50}; do
+            if gh api "repos/$GITHUB_REPOSITORY/contents/$file?ref=main" --jq '.content' 2>/dev/null | base64 -d > "$RUNNER_TEMP/destination" && test -s "$RUNNER_TEMP/destination"; then
+              "$RUNNER_TEMP/tools/bin/python" infra/aws/destination.py open < "$RUNNER_TEMP/destination"
+              exit 0
+            fi
+            sleep 12
+          done
+          exit 1
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739
+        with:
+          role-to-assume: ${{ steps.target.outputs.role }}
+          aws-region: us-east-1
+          mask-aws-account-id: true
+          role-duration-seconds: 900
+          role-session-name: evidence-${{ github.run_id }}
+          retry-max-attempts: 3
+      - name: Push one immutable tag to the private repository
+        env:
+          REGISTRY: ${{ steps.target.outputs.registry }}
+          REPOSITORY: ${{ steps.target.outputs.repository }}
+        run: |
+          set -euo pipefail
+          trap 'docker logout "$REGISTRY" >/dev/null 2>&1' EXIT
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$REGISTRY"
+          docker tag evidence:release "$REGISTRY/$REPOSITORY:$REVISION"
+          docker push "$REGISTRY/$REPOSITORY:$REVISION" | tail -1
