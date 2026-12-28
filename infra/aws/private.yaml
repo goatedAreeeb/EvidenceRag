@@ -1,6 +1,11 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Description: EvidenceRAG private CPU inference and a one-shot image builder.
 Parameters:
+  UseCodeBuild:
+    Type: String
+    AllowedValues: ['yes', 'no']
+    Default: 'no'
+    Description: Enable the optional builder only when the account has Linux build capacity.
   Revision:
     Type: String
     AllowedPattern: '^[0-9a-f]{40}$'
@@ -11,6 +16,7 @@ Parameters:
     AllowedPattern: '^$|^sha256:[0-9a-f]{64}$'
     Description: Leave empty for bootstrap. Use an existing verified digest for release.
 Conditions:
+  Build: !Equals [!Ref UseCodeBuild, 'yes']
   Deploy: !Not [!Equals [!Ref ImageDigest, '']]
 Resources:
   Images:
@@ -32,11 +38,13 @@ Resources:
               ArnLike:
                 aws:SourceArn: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${AWS::StackName}-verify*'
   BuildLogs:
+    Condition: Build
     Type: AWS::Logs::LogGroup
     Properties:
       LogGroupName: !Sub '/aws/codebuild/${AWS::StackName}-image'
       RetentionInDays: 3
   BuildIdentity:
+    Condition: Build
     Type: AWS::IAM::Role
     Properties:
       AssumeRolePolicyDocument:
@@ -64,6 +72,7 @@ Resources:
                 Action: ['logs:CreateLogStream', 'logs:PutLogEvents']
                 Resource: !GetAtt BuildLogs.Arn
   Builder:
+    Condition: Build
     Type: AWS::CodeBuild::Project
     Properties:
       Name: !Sub '${AWS::StackName}-image'
@@ -150,6 +159,7 @@ Resources:
         SystemLogLevel: INFO
 Outputs:
   Builder:
+    Condition: Build
     Value: !Ref Builder
   Repository:
     Value: !Ref Images

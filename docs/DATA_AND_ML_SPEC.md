@@ -1,6 +1,6 @@
 # EvidenceRAG — Data and Machine Learning Specification
 
-**Status** · The [study](../experiments/GATE_6_EVALUATION.md) uses pinned SciFact abstracts and human labels. The verifier is a pretrained sentence classifier. No training, external generation or LLM judging ran.
+The [V1 study](../experiments/GATE_6_EVALUATION.md) used pretrained sentence classification. The [V2 study](../experiments/V2_RESULTS.md) fitted relevance and stance models on grouped training examples, selected a threshold separately and evaluated on an internal audit set. The optional generative review has a separate fit-only diagnostic. No generative vote contributed to the V2 audit.
 
 ## Data provenance and admissibility
 

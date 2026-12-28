@@ -1,6 +1,6 @@
 # EvidenceRAG — Technical Design
 
-**Status** · Local application and offline evaluation implemented. [Architecture decisions](ARCHITECTURE_DECISIONS.md) explain the selected stack.
+The local viewer and private inference container share a deterministic retrieval and citation path. The [V2 guide](V2_GUIDE.md) describes the additional verifier and isolated review graph. [Private AWS operations](PRIVATE_AWS.md) describes the stateless invocation contract.
 
 ## Architectural intent
 

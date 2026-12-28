@@ -1,5 +1,9 @@
 # Security, privacy and responsible use
 
+The [V2 browser](V2_GUIDE.md) reuses reports only in the requesting session with a 15-minute read limit. Expired entries are removed on access. Ratings stay in the page and the optional export contains identifiers and labels. With review enabled, the user may send one cited sentence and claim to the fixed local Ollama listener. The graph disables tracing, rejects unrecognized fields, and has no tool privileges. Pattern filtering cannot eliminate prompt injection. A model's disagreement is advisory. Use a trusted local process and non-sensitive inputs.
+
+The separate [AWS handler](PRIVATE_AWS.md) depends on IAM and accepts synchronous requests for a fixed corpus. It holds no report cache and does not run Ollama. The container includes licensed research assets and is private. Deployment images never go to a public registry. The publisher has no Lambda deployment or account administration permission.
+
 ## Local trust boundary
 
 EvidenceRAG is a single-user research tool. Use a trusted, access-controlled checkout and non-sensitive claims. Only the bundled synthetic fixture and the reviewed SciFact snapshot are supported. Keep the loopback API off public networks. Session cookies isolate report reads within one process. They provide no account authentication or protection from other local applications that can read process or browser data.

@@ -1,6 +1,6 @@
 # EvidenceRAG — Roadmap and Implementation Backlog
 
-**Status:** All six implementation gates have recorded evidence. Review the [local release scope](RELEASE_CHECKLIST.md) and the failed joint hypothesis before citing performance.
+The six V1 gates have [release evidence](RELEASE_CHECKLIST.md). V2 adds a [grouped comparison](../experiments/V2_RESULTS.md), sentence ranking, optional model review, browser ratings, expiring sessions and private inference packaging. The V2 accuracy gate remains open. The next scientific milestone is an independently judged set with hard negatives and multi-sentence evidence.
 
 **Indicative effort:** 4–6 weeks part-time. This is an estimate for the scoped project and must be revised after hardware, data and dependency checks.
 
