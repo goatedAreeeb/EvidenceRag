@@ -1,4 +1,17 @@
-# EvidenceRAG local portfolio release
+# EvidenceRAG release evidence
+
+## V2 private release candidate
+
+- [x] Commit [420b654](https://github.com/goatedAreeeb/EvidenceRag/commit/420b6540c2a0f25beccf95a599e6a9d0a6afc3c0) passed the [offline suite](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52337586410), [clean viewer and browser checks](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52337586238), [Linux image tests](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52337586200), [candidate screen](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52337586179) and [Qwen review](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52337586225).
+- [x] Local verification passed 38 lightweight tests, 26 research and API tests, and one full-corpus test. The image exercised both verifiers with networking disabled. The real Lambda runtime client exchanged an event with a local stub.
+- [x] [Measured results](../experiments/V2_RESULTS.md) include the grouped split, uncertainty, failures, model digests, runtime, repeat requests and the two different Qwen outcomes. Audit source hashes were rechecked.
+- [x] On 29 December 2026 the [private deployment](PRIVATE_AWS.md) matched its pinned image digest and passed [five warm checks](../experiments/PRIVATE_INFERENCE.md) covering readiness, both policies, citation identity and corpus isolation. The function had no URL. V1 remains the default.
+- [x] Commit [9dab96b](https://github.com/goatedAreeeb/EvidenceRag/commit/9dab96b5f148839e3fbce12dba137ec4601adb91) passed [Windows and Linux checks](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52482983305), [browser and full index checks](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52482983303) and the [3,008 MB runtime replay](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52482983332). Local verification passed 39 lightweight tests, 27 research and API tests, the full-corpus smoke test and the development ranking replay. The image publisher was skipped.
+- [ ] Initial readiness incurred two 60-second timeouts. Verify startup reliability before relying on the private trial for unattended use.
+- [ ] The internal comparison missed its joint improvement criterion. Keep V2 opt-in pending independent verification, including hard negatives and expert review.
+- [ ] Public or multi-tenant service, full-text ingestion and broad scientific use remain outside the private trial. There is no new Llama benchmark or new external human evaluation.
+
+## V1 local portfolio release
 
 Review date 27 December 2026. Scope covers the local application, authorized SciFact study, code and documentation on [main](https://github.com/goatedAreeeb/EvidenceRag). A hosted service, package publication, full-text extension and additional model training remain outside this scope.
 

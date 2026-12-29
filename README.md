@@ -5,7 +5,15 @@
 
 EvidenceRAG searches 5,183 scientific abstracts and lets a reader check each suggested verdict against an exact quotation. Open the cited sentence in context, compare conflicting findings and export the evidence, search steps and model revisions as JSON.
 
-**Use the original sources to make decisions.** On 300 held-out SciFact claims, hybrid retrieval achieved 84.6% Recall@10. The verifier matched 120 of 300 reference labels and abstained on 261 claims. Only 17 of 36 directional answers were right. This is a local research prototype. It does not establish scientific truth.
+**Check the original source before relying on a verdict.** A matching quotation can still be a poor basis for the conclusion. Open the highlighted sentence in context, rate the evidence and export your reading separately from the model's report.
+
+## V2 release candidate
+
+Select **V2 · Experimental** in the SciFact viewer to compare the trained verifier with V1. In a grouped development comparison V2 recovered a complete rationale in 33 of 86 evidence-bearing cases, up from 2. The overall accuracy difference was inconclusive. V1 remains the default. The [experiment report](experiments/V2_RESULTS.md) includes uncertainty, class errors, timings, alternative models and both Qwen runs.
+
+- [Local second reading](docs/V2_GUIDE.md) uses Ollama to flag disagreement without editing the original report. No hosted AI key is required.
+- [Private AWS inference](docs/PRIVATE_AWS.md) runs both policies through IAM-authenticated Lambda invocation. [Five warm checks passed](experiments/PRIVATE_INFERENCE.md) after two startup timeouts. The viewer remains on loopback.
+- The [original V1 study](experiments/GATE_6_EVALUATION.md) measured 84.6% document Recall@10 on 300 claims, 120 correct verdicts and 261 abstentions. Only 17 of 36 directional answers were right. These 300 questions are outside the V2 comparison.
 
 [Study and failure analysis](experiments/GATE_6_EVALUATION.md) · [Setup](docs/RESEARCH_SETUP.md) · [API](docs/API_CONTRACT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Browser checks and screenshots](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52072896210)
 
