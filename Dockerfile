@@ -21,6 +21,7 @@ COPY --from=index /srv/evidence/artifacts/ artifacts/
 COPY infra/container_smoke.py ./
 COPY web/src/ web/src/
 COPY experiments/retrieval-development.json experiments/retrieval-held-out.json experiments/v2-audit.json experiments/
+COPY experiments/verification-held-out.json experiments/decision-audit.json experiments/
 RUN chmod -R a+rX /srv/evidence
 USER 10001:10001
 ENTRYPOINT ["python","-m","awslambdaric"]

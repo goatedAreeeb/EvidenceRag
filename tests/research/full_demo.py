@@ -17,6 +17,9 @@ class FullDemo(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(ready["documents"], 5183)
             experiment = (await client.get("/v1/experiments")).json()
             self.assertEqual(experiment["audit"]["v2"]["n"], 150)
+            self.assertEqual(experiment["audit"]["v2"]["joint"], 23)
+            self.assertEqual(experiment["audit"]["v1"]["joint"], 2)
+            self.assertEqual(experiment["held_out"]["insufficient"]["insufficient"], 103)
             payload = {
                 "corpus_id": "scifact",
                 "query": "Sleep deprivation impairs memory.",

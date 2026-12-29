@@ -23,6 +23,8 @@
 !experiments/retrieval-development.json
 !experiments/retrieval-held-out.json
 !experiments/v2-audit.json
+!experiments/decision-audit.json
+!experiments/verification-held-out.json
 **/__pycache__/
 **/*.pyc
 **/.env*

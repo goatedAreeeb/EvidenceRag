@@ -45,37 +45,44 @@
 <details><summary>Retrieval steps and model versions</summary><div id="trace"></div></details>
 </section>
 <section id="guide"><h2>Reading a result</h2>
-<div class="legend"><article><b class="tag support">Support</b><p>A selected passage agrees with the claim.</p></article>
-<article><b class="tag contradiction">Contradiction</b><p>A passage challenges the claim. Conflicting findings retain both sides.</p></article>
+<div class="legend"><article><b class="tag support">Support</b><p>The model thinks a passage agrees. Check its wording and context.</p></article>
+<article><b class="tag contradiction">Contradiction</b><p>The model found a possible counterexample. Check the study population and conditions.</p></article>
 <article><b class="tag insufficient">Insufficient</b><p>No passage cleared the checks. You can still inspect the ranked papers.</p></article></div>
 </section>
 </section>
 <section id="dashboard" hidden>
-<div class="intro"><div class="eyebrow">Retrieval evaluation</div><h1>Benchmark results</h1><p>Document retrieval quality and search time on a single CPU worker.</p></div>
-<div id="runs"></div>
+<div class="intro"><div class="eyebrow">SciFact · Recorded experiments</div><h1>Benchmark results</h1>
+<p>How often did the model get the verdict right and cite the evidence for it?</p></div>
 <section id="comparison" class="run" hidden>
-<div class="eyebrow">Internal comparison · SciFact</div>
-<h2>How does V2 change the evidence?</h2>
-<p>Both verifiers saw the same 150 development claims. V2 found more complete rationales but also made more unsupported calls. The accuracy difference is inconclusive.</p>
-<table><thead><tr><th>Version</th><th>Accuracy</th><th>Citation precision</th><th>Complete rationale</th><th>Verifier P95</th></tr></thead><tbody id="comparisonRows"></tbody></table>
-<small>Complete rationale counts claims with at least one whole annotated evidence set among the 86 claims with evidence. These claims are separate from the 300-question V1 benchmark.</small>
+<div class="eyebrow">Internal audit · Hybrid retrieval · 20 papers</div>
+<h2>Verdicts and their evidence</h2>
+<p>Both versions checked the same 150 development claims. Select a verifier to inspect its support and contradiction answers.</p>
+<div class="switch" role="group" aria-label="Audit version">
+<button id="auditV1" aria-pressed="false">V1 · Baseline</button>
+<button id="auditV2" aria-pressed="true">V2 · Experimental</button>
+</div>
+<div id="breakdown" aria-live="polite" aria-atomic="true"></div>
+<p class="caution" id="decision"></p>
+<div class="tableWrap" tabindex="0" role="region" aria-label="Compare verifier statistics">
+<table><caption>Internal comparison · Accuracy includes correct abstentions</caption>
+<thead><tr><th>Version</th><th>Accuracy</th><th>Citation precision</th><th>Complete rationale</th><th>Verifier P95</th></tr></thead><tbody id="comparisonRows"></tbody></table>
+</div>
+<small>A complete rationale includes every annotated sentence and stance in at least one evidence set. The table counts these sets even in conflicting reports, across the 86 claims with evidence. The chart requires the right verdict too. Other citations can still be wrong.</small>
 </section>
 <section id="quality" class="run" hidden>
-<div class="eyebrow">Claim verification · SciFact</div>
+<div class="eyebrow">Separate held-out study · V1 only</div>
 <h2>What happened after retrieval?</h2>
-<p>On 300 SciFact claims, V1 hybrid search with verification matched the reference label in 120 cases. It abstained on 261 claims.</p>
-<p>The frozen hybrid system found relevant documents, but often lacked enough evidence to choose a verdict. Of 36 directional answers, 17 matched the reference stance. Three more reports showed conflicting evidence.</p>
+<p id="qualitySummary"></p>
+<div class="tableWrap" tabindex="0" role="region" aria-label="Compare reference labels with predictions">
 <table>
-<caption>Hybrid verdicts against human annotations · 300 claims</caption>
+<caption>V1 hybrid predictions by reference label · 300 claims</caption>
 <thead><tr><th>Reference</th><th>Support</th><th>Contradiction</th><th>Insufficient</th><th>Conflict</th></tr></thead>
-<tbody>
-<tr><th scope="row">Support</th><td>9</td><td>8</td><td>105</td><td>2</td></tr>
-<tr><th scope="row">Contradiction</th><td>2</td><td>8</td><td>53</td><td>1</td></tr>
-<tr><th scope="row">Insufficient</th><td>3</td><td>6</td><td>103</td><td>0</td></tr>
-</tbody>
+<tbody id="qualityRows"></tbody>
 </table>
-<small>Frozen reference run · Hybrid retrieval, 20 candidates, 0.80 verification threshold. Overall accuracy includes correct abstentions.</small>
+</div>
+<small>Hybrid retrieval, 20 candidates, 0.80 verification threshold. This study used a different split from the internal audit.</small>
 </section>
+<div id="runs"></div>
 </section>
 <footer>EvidenceRAG &nbsp; · &nbsp; Local research tool. Model scores are uncalibrated. Read the cited text before relying on a result.</footer>
 </main>

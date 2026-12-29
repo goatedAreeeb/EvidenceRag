@@ -24,6 +24,7 @@ from ..routing.planner import answer
 from ..verify.claims import Verifier
 from ..verify.learned import LearnedVerifier
 from ..verify.review import MODELS, review
+from .benchmarks import Identity, benchmarks
 from .reports import Reports
 
 WEB = Path("web/src")
@@ -160,37 +161,17 @@ def create_app(name: str = "scifact", review_model: str | None = None) -> FastAP
 
     @app.get("/v1/experiments")
     def experiments():
-        runs = []
-        for split in ("development", "held-out"):
-            path = Path("experiments") / f"retrieval-{split}.json"
-            if path.is_file():
-                run = json.loads(path.read_bytes())
-                if run["dataset_manifest_id"] == data.manifest_id:
-                    runs.append(
-                        {k: run[k] for k in ("split", "sample_count", "results", "config_id")}
-                    )
-        output = {"runs": runs}
-        path = Path("experiments/v2-audit.json")
-        if learned and path.is_file():
-            record = json.loads(path.read_bytes())
-            if record["dataset"] == data.manifest_id and (
-                record["policies"]
-                == {"v1": verifier.policy.identity, "v2": learned.policy.identity}
-            ):
-                output["audit"] = {
-                    k: {
-                        field: v[field]
-                        for field in (
-                            "n",
-                            "accuracy",
-                            "citation_precision",
-                            "any_complete_rationale",
-                            "ms",
-                        )
-                    }
-                    for k, v in record["scores"].items()
-                }
-        return output
+        if learned is None:
+            return {"runs": []}
+        return benchmarks(
+            Identity(
+                data.manifest_id,
+                engine.settings.identity,
+                engine.dense.index_id,
+                verifier.policy.identity,
+                learned.policy.identity,
+            )
+        )
 
     def perform(req: Request, body: Query, operation):
         if body.corpus_id != name:

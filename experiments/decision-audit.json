@@ -1,0 +1,74 @@
+{
+  "annotations_sha256": "11c621288d41ac144d29b13b0f8503b3820b7d6e8b1f6ff24dff335c196d76be",
+  "audit_sha256": "44b446a3ce59e3722a3072026c30b3c223a9b5c5437f27b4d1c5aa1dc5d84221",
+  "paired_joint_per_claim": {
+    "delta": 0.14,
+    "groups": 91,
+    "p025": 0.08163265306122448,
+    "p975": 0.20394736842105263
+  },
+  "requires_multiple_sentences": 5,
+  "saved_rows_sha256": "969b8b5f3f6dc11c56292fed4c80269a09deb225dc1645a24e4c1454f65c02b0",
+  "transitions": [
+    {
+      "count": 53,
+      "v1": "abstained",
+      "v2": "abstained"
+    },
+    {
+      "count": 7,
+      "v1": "abstained",
+      "v2": "conflict_complete"
+    },
+    {
+      "count": 3,
+      "v1": "abstained",
+      "v2": "conflict_incomplete"
+    },
+    {
+      "count": 21,
+      "v1": "abstained",
+      "v2": "joint"
+    },
+    {
+      "count": 20,
+      "v1": "abstained",
+      "v2": "label_only"
+    },
+    {
+      "count": 36,
+      "v1": "abstained",
+      "v2": "wrong"
+    },
+    {
+      "count": 1,
+      "v1": "conflict_incomplete",
+      "v2": "conflict_incomplete"
+    },
+    {
+      "count": 2,
+      "v1": "joint",
+      "v2": "joint"
+    },
+    {
+      "count": 1,
+      "v1": "label_only",
+      "v2": "conflict_complete"
+    },
+    {
+      "count": 1,
+      "v1": "label_only",
+      "v2": "label_only"
+    },
+    {
+      "count": 2,
+      "v1": "wrong",
+      "v2": "conflict_complete"
+    },
+    {
+      "count": 3,
+      "v1": "wrong",
+      "v2": "wrong"
+    }
+  ]
+}

@@ -77,13 +77,44 @@ function exportRatings(report, ratings) {
   setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
 }
 
+let lastReport;
+async function describeRisk(result) {
+  lastReport = result;
+  const trace = result.trace;
+  if (trace.route === "lookup") {
+    ui.methodNote.textContent = "Ranked documents only. No verdict was requested.";
+    return;
+  }
+  const version = result.verification_id === corpus.v2_verification_id ? "v2" : "v1";
+  const label = version === "v2" ? "V2 · Experimental" : "V1 · Baseline";
+  const note = label + ". Read each quote in context. Scores are uncalibrated.";
+  ui.methodNote.textContent = note;
+  if (corpus.corpus_id !== "scifact") return;
+  if (trace.route !== "claim" || trace.strategy !== "hybrid" || trace.budget !== 20 ||
+      result.claims.length !== 1 || result.dataset_manifest_id !== corpus.dataset_manifest_id ||
+      result.retrieval_id !== corpus.retrieval_id ||
+      (version === "v1" && result.verification_id !== corpus.verification_id)) {
+    ui.methodNote.textContent = note + " The internal audit did not cover this setup.";
+    return;
+  }
+  try {
+    const data = await api("/v1/experiments");
+    if (lastReport !== result) return;
+    const row = data.audit?.[version];
+    if (!row?.answered) throw Error();
+    ui.methodNote.textContent = note + " In the internal audit, " + row.joint + " of " +
+      row.answered + " support or contradiction answers had both the right verdict and a complete rationale. " +
+      "This historical rate cannot predict an individual result.";
+  } catch {
+    if (lastReport === result) ui.methodNote.textContent = note + " Audit measurements unavailable.";
+  }
+}
+
 function render(result) {
   const ratings = new Map();
   ui.annotations.hidden = true;
   ui.saveReviews.onclick = () => exportRatings(result, ratings);
-  ui.methodNote.textContent = result.verification_policy.version.startsWith("sentence-v2")
-    ? "V2 · Experimental. Check each quote in context. The score ranks evidence and can be low even for a displayed verdict."
-    : "V1 · Baseline. Check each quote in the original abstract.";
+  describeRisk(result);
   const trace = result.trace;
   ui.guide.hidden = true;
   ui.output.hidden = false;
@@ -184,44 +215,112 @@ function navigate(showMetrics) {
   ui.explore.setAttribute("aria-pressed",String(!showMetrics));
 }
 ui.explore.onclick = () => navigate(false);
+function showOutcomes(audit, version) {
+  const row = audit[version];
+  ui.auditV1.setAttribute("aria-pressed", String(version === "v1"));
+  ui.auditV2.setAttribute("aria-pressed", String(version === "v2"));
+  ui.breakdown.replaceChildren(node("h3", row.answered + " answers out of " + row.n +
+    " claims · " + row.abstained + " abstentions · " + row.conflicts + " conflicts"));
+  for (const [key, text] of [["joint","Correct with a complete rationale"],
+    ["label_only","Correct without a complete rationale"],["wrong","Incorrect verdict"]]) {
+    const line = node("div", null, "outcome " + key);
+    const bar = node("progress");
+    bar.setAttribute("aria-hidden", "true");
+    bar.max = row.answered || 1;
+    bar.value = row[key];
+    const value = row.answered ? row[key] + " · " + percent(row[key]/row.answered) : "No answers";
+    line.append(node("span",text),bar,node("strong",value));
+    ui.breakdown.append(line);
+  }
+  ui.breakdown.append(node("p", row.joint + " of " + row.n + " total claims (" +
+    percent(row.joint/row.n) + ") met both conditions. " + row.complete_in_conflicts +
+    " of the " + row.complete + " complete rationales appeared in conflicting reports."));
+}
+
+function showAudit(data) {
+  const {audit,accuracy_interval:interval} = data;
+  ui.auditV1.onclick = () => showOutcomes(audit,"v1");
+  ui.auditV2.onclick = () => showOutcomes(audit,"v2");
+  showOutcomes(audit,"v2");
+  const points = n => (n > 0 ? "+" : "") + (100*n).toFixed(1);
+  ui.decision.textContent = "V2 remains experimental. The accuracy change was " +
+    points(interval.delta) + " percentage points (95% grouped interval " +
+    points(interval.p025) + " to " + points(interval.p975) + "). Always abstaining would match " +
+    data.always_abstain_correct + " of " + audit.v1.n + " labels.";
+  ui.comparisonRows.replaceChildren();
+  for (const [version, row] of Object.entries(audit)) {
+    const line = ui.comparisonRows.insertRow();
+    for (const cell of [version.toUpperCase(),percent(row.accuracy),percent(row.citation_precision),
+      percent(row.any_complete_rationale),Math.round(row.ms.p95)+" ms"]) line.insertCell().textContent = cell;
+  }
+  ui.comparison.hidden = false;
+}
+
+function showHeldOut(matrix) {
+  const order = ["support","contradiction","insufficient","conflict"];
+  const total = field => Object.values(matrix).reduce((sum,row)=>sum+row[field],0);
+  const correct = order.reduce((sum,key)=>sum+matrix[key][key],0);
+  ui.qualitySummary.textContent = "V1 matched " + correct + " labels, including " +
+    matrix.insufficient.insufficient + " correct abstentions. It abstained " + total("insufficient") +
+    " times. Of " + (total("support")+total("contradiction")) + " support or contradiction answers, " +
+    (matrix.support.support+matrix.contradiction.contradiction) + " were correct.";
+  ui.qualityRows.replaceChildren();
+  for (const name of order) {
+    if (!Object.values(matrix[name]).some(Boolean)) continue;
+    const row = ui.qualityRows.insertRow();
+    const header = node("th",name[0].toUpperCase()+name.slice(1));
+    header.scope = "row";
+    row.append(header);
+    for (const key of order) row.insertCell().textContent = matrix[name][key];
+  }
+  ui.quality.hidden = false;
+}
+
+function drawBenchmarks(data) {
+  const {runs, audit, held_out:heldOut} = data;
+  if (audit) showAudit(data);
+  if (heldOut) showHeldOut(heldOut);
+  ui.runs.replaceChildren();
+  if (!runs.length) ui.runs.append(node("p","No saved comparison for this corpus."));
+  for (const run of runs.toReversed()) {
+    const section = node("section", null,"run");
+    section.append(node("h2",run.split==="development"?"Development":"Held-out test"),
+      node("p",run.sample_count+" queries · 20 candidates per strategy"));
+    const table = node("table");
+    const head = table.createTHead().insertRow();
+    for (const label of ["Method","Recall@10","nDCG@10","MRR@10","P50 ms","P95 ms"])
+      head.append(node("th", label));
+    const best = Math.max(...Object.values(run.results).map(r=>r.metrics["nDCG@10"]));
+    const tbody = table.createTBody();
+    for (const name of Object.keys(method)) {
+      const {metrics:m,ms} = run.results[name];
+      const row = tbody.insertRow();
+      if (m["nDCG@10"]===best) row.className="best";
+      for (const value of [method[name],percent(m["Recall@10"]),m["nDCG@10"].toFixed(4),
+        m["MRR@10"].toFixed(4),ms.p50.toFixed(2),ms.p95.toFixed(2)])
+        row.insertCell().textContent = value;
+    }
+    section.append(table,node("small","Highest nDCG@10 highlighted · Search times exclude loading and verification."));
+    ui.runs.append(section);
+  }
+  if (corpus?.corpus_id === "scifact" && (!heldOut || !audit || runs.length !== 2))
+    ui.runs.prepend(node("p","Some recorded measurements are unavailable or do not match this setup.","caution"));
+}
+
+let request = 0;
 ui.metrics.onclick = async () => {
+  const ticket = ++request;
   navigate(true);
+  ui.comparison.hidden = ui.quality.hidden = true;
   ui.runs.replaceChildren(node("p","Loading measurements…"));
   try {
-    const {runs,audit} = await api("/v1/experiments");
-    ui.comparison.hidden = !audit;
-    ui.comparisonRows.replaceChildren();
-    for (const [version, row] of Object.entries(audit || {})) {
-      const line = ui.comparisonRows.insertRow();
-      for (const cell of [version.toUpperCase(),percent(row.accuracy),percent(row.citation_precision),
-        percent(row.any_complete_rationale),Math.round(row.ms.p95)+" ms"]) line.insertCell().textContent = cell;
-    }
-    ui.quality.hidden = !runs.some(run => run.split === "held-out" &&
-      run.sample_count === 300 && corpus.corpus_id === "scifact");
-    ui.runs.replaceChildren();
-    if (!runs.length) ui.runs.append(node("p","No saved comparison for this corpus."));
-    for (const run of runs.reverse()) {
-      const section = node("section", null,"run");
-      section.append(node("h2",run.split==="development"?"Development":"Held-out test"),
-        node("p",run.sample_count+" queries · 20 candidates per strategy"));
-      const table = node("table");
-      const head = table.createTHead().insertRow();
-      for (const label of ["Method","Recall@10","nDCG@10","MRR@10","P50 ms","P95 ms"])
-        head.append(node("th", label));
-      const best = Math.max(...Object.values(run.results).map(r=>r.metrics["nDCG@10"]));
-      const tbody = table.createTBody();
-      for (const name of Object.keys(method)) {
-        const {metrics:m,ms} = run.results[name];
-        const row = tbody.insertRow();
-        if (m["nDCG@10"]===best) row.className="best";
-        for (const value of [method[name],percent(m["Recall@10"]),m["nDCG@10"].toFixed(4),
-          m["MRR@10"].toFixed(4),ms.p50.toFixed(2),ms.p95.toFixed(2)])
-          row.insertCell().textContent = value;
-      }
-      section.append(table,node("small","Highest nDCG@10 highlighted · Search times exclude loading and verification."));
-      ui.runs.append(section);
-    }
-  } catch (err) { ui.runs.replaceChildren(node("p",err.message)); }
+    const data = await api("/v1/experiments");
+    if (ticket === request) drawBenchmarks(data);
+  } catch {
+    if (ticket !== request) return;
+    ui.comparison.hidden = ui.quality.hidden = true;
+    ui.runs.replaceChildren(node("p","Measurements unavailable. Select Benchmarks to retry."));
+  }
 };
 
 async function init() {
@@ -253,4 +352,12 @@ async function init() {
     message("Could not connect to the local corpus. Restart the server and reload.",true);
   }
 }
-init();
+const snapshot = document.getElementById("snapshot");
+if (snapshot) {
+  navigate(true);
+  document.querySelector("nav").remove();
+  document.querySelector(".brand").removeAttribute("href");
+  ui.workspace.remove();
+  ui.state.textContent = "Offline · Results only";
+  drawBenchmarks(JSON.parse(snapshot.textContent));
+} else init();

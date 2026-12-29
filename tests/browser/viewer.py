@@ -9,16 +9,49 @@ import time
 import urllib.request
 from pathlib import Path
 
-from playwright.sync_api import expect, sync_playwright
+from playwright.sync_api import Page, expect, sync_playwright
 
 URL = "http://127.0.0.1:18765"
 CLAIM = "Sensors measured snow depth and wind above the tree line."
 
 
+def check_outcomes(page: Page) -> None:
+    expect(page.locator("#breakdown")).to_contain_text("83 answers out of 150")
+    expect(page.locator(".joint strong")).to_have_text("23 · 27.7%")
+    expect(page.locator(".label_only strong")).to_have_text("21 · 25.3%")
+    expect(page.locator(".wrong strong")).to_have_text("39 · 47.0%")
+    expect(page.locator("#breakdown")).to_contain_text("10 of the 33")
+    expect(page.locator("#decision")).to_contain_text("64 of 150")
+    expect(page.locator("#qualitySummary")).to_contain_text("103 correct abstentions")
+    expect(page.locator("#qualityRows tr")).to_have_count(3)
+    page.locator("#auditV1").press("Enter")
+    expect(page.locator("#auditV1")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".joint strong")).to_have_text("2 · 22.2%")
+    expect(page.locator("#breakdown")).to_contain_text("9 answers out of 150")
+    page.locator("#auditV2").click()
+    expect(page.locator(".joint strong")).to_have_text("23 · 27.7%")
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+
+
 def check_benchmarks() -> None:
     """Use the public dataset without uploading article text or query logs."""
+    subprocess.run([sys.executable, "-m", "eval.preview"], check=True)
     with sync_playwright() as driver:
         browser = driver.chromium.launch(channel="chrome")
+        for width in (390, 1280):
+            offline = browser.new_page(viewport={"width": width, "height": 900}, offline=True)
+            errors = []
+            requests = []
+            offline.on("pageerror", lambda err, log=errors: log.append(str(err)))
+            offline.on("request", lambda req, log=requests: log.append(req.url))
+            path = Path("artifacts/EvidenceRAG.html").resolve().as_uri()
+            offline.goto(path)
+            expect(offline.locator("#state")).to_contain_text("Offline")
+            expect(offline.locator("#workspace")).to_have_count(0)
+            check_outcomes(offline)
+            assert not errors and all(url == path for url in requests), (errors, requests)
+            offline.screenshot(path=f"artifacts/viewer-audit-{width}.png", full_page=True)
+            offline.close()
         page = browser.new_page(viewport={"width": 390, "height": 900})
         page.goto(URL)
         expect(page.locator("#state")).to_contain_text("Ready")
@@ -29,14 +62,31 @@ def check_benchmarks() -> None:
         expect(page.locator("#comparisonRows tr")).to_have_count(2)
         expect(page.locator("#runs tbody tr")).to_have_count(8)
         expect(page.locator("#runs")).to_contain_text("84.6%")
+        check_outcomes(page)
         page.screenshot(path="artifacts/viewer-benchmarks.png", full_page=True)
         page.locator("#explore").click()
+        page.get_by_role("button", name="Check a claim").click()
+        expect(page.locator("#methodNote")).to_contain_text("2 of 9", timeout=30000)
+        expect(page.locator("#submit")).to_be_enabled()
         page.locator("#verifier").select_option("v2")
         expect(page.locator("#strategy")).to_be_disabled()
+        page.get_by_role("button", name="Check a claim").click()
+        expect(page.locator("#methodNote")).to_contain_text("23 of 83", timeout=30000)
+        expect(page.locator("#submit")).to_be_enabled()
         page.get_by_role("button", name="Two hops").click()
         expect(page.locator("#cards .card")).to_have_count(2, timeout=30000)
+        expect(page.locator("#methodNote")).to_contain_text("did not cover this setup")
         page.locator(".paper").first.click()
         expect(page.locator("#reader")).to_be_visible()
+        page.keyboard.press("Escape")
+        page.route("**/v1/experiments", lambda route: route.abort())
+        page.locator("#metrics").click()
+        expect(page.locator("#runs")).to_contain_text("Measurements unavailable")
+        expect(page.locator("#quality")).to_be_hidden()
+        expect(page.locator("#comparison")).to_be_hidden()
+        page.unroute("**/v1/experiments")
+        page.locator("#metrics").click()
+        expect(page.locator("#comparison")).to_be_visible()
         browser.close()
 
 
