@@ -41,8 +41,8 @@ jobs:
         run: |
           test "$(git rev-parse HEAD)" = "$REVISION"
           docker build --platform linux/amd64 --provenance=false -t evidence:release .
-          docker run --rm --network none --memory=4g --cpus=2 --read-only --tmpfs /tmp:rw,nosuid,size=384m --entrypoint python evidence:release container_smoke.py
-          docker run --rm --network none --memory=4g --cpus=2 --read-only --tmpfs /tmp:rw,nosuid,size=384m -v "$PWD/tests/research/runtime_smoke.py:/check.py:ro" --entrypoint python evidence:release /check.py
+          cd "$GITHUB_WORKSPACE"
+          bash infra/check_image.sh evidence:release
       - name: Resolve the one-run destination from this repository
         id: target
         env:

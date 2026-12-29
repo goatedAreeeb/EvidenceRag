@@ -1,11 +1,15 @@
 import unittest
+from copy import deepcopy
 from dataclasses import replace
 from unittest.mock import patch
 
-from evidencerag.core import ValidationError
+from tests.research.runtime_smoke import validate_report
+
+from evidencerag.core import ValidationError, fingerprint
 from evidencerag.generate.dossier import extract, synthesize
 from evidencerag.ingest.manifest import load_dataset
 from evidencerag.retrieval.engine import Engine
+from evidencerag.routing.planner import answer
 from evidencerag.verify.claims import Verifier, align
 
 
@@ -22,6 +26,31 @@ class VerificationTests(unittest.TestCase):
         )
         with self.assertRaises(ValidationError):
             extract("A;B;C;D;E")
+
+    def test_runtime_check_rejects_rehashed_citation_tampering(self):
+        query = "Sensors measured snow depth and wind above the tree line."
+        event = {"corpus_id": "fixture", "query": query, "strategy": "hybrid", "evidence_budget": 4}
+        report = answer(self.engine, self.v, query, 4)
+
+        def verify(value: dict) -> None:
+            validate_report(
+                self.engine.dataset,
+                event,
+                {"status": "ok", "report": value},
+                self.v.policy.identity,
+                self.engine.settings.identity,
+            )
+
+        verify(report)
+        with self.assertRaisesRegex(RuntimeError, "identity"):
+            verify({**report, "report_id": "f" * 64})
+        for field, value in (("start", 0), ("quote", "changed"), ("citation_id", "bad")):
+            changed = deepcopy(report)
+            changed["claims"][0]["citations"][0][field] = value
+            changed.pop("report_id")
+            changed["report_id"] = fingerprint(changed)
+            with self.assertRaisesRegex(RuntimeError, "Citation"):
+                verify(changed)
 
     def test_live_model_and_unrelated_abstention(self):
         hits = self.engine.bm25.search("snow", 1)

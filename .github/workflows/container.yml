@@ -16,10 +16,7 @@ jobs:
           persist-credentials: false
       - name: Assemble a local-only Linux image
         run: docker build --platform linux/amd64 --provenance=false -t evidence:smoke .
-      - name: Check both verifiers without network or write access to the application
+      - name: Exercise both verifiers and the Lambda runtime on isolated loopback
         run: |
           docker image inspect evidence:smoke --format='Size {{.Size}}'
-          docker run --rm --network none --memory=3008m --cpus=1.7 --read-only --tmpfs /tmp:rw,nosuid,size=384m --entrypoint python evidence:smoke container_smoke.py
-      - name: Exercise the Lambda runtime client over isolated container loopback
-        run: |
-          docker run --rm --network none --memory=3008m --cpus=1.7 --read-only --tmpfs /tmp:rw,nosuid,size=384m -v "$PWD/tests/research/runtime_smoke.py:/check.py:ro" --entrypoint python evidence:smoke /check.py
+          bash infra/check_image.sh evidence:smoke

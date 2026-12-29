@@ -26,11 +26,12 @@ Use Docker with Linux containers. The build needs outbound access to official pa
 
 ```sh
 docker build --platform linux/amd64 --provenance=false -t evidence:smoke .
-docker run --rm --network none --memory=3008m --cpus=1.7 --read-only --tmpfs /tmp:rw,nosuid,size=384m --entrypoint python evidence:smoke container_smoke.py
-docker run --rm --network none --memory=3008m --cpus=1.7 --read-only --tmpfs /tmp:rw,nosuid,size=384m -v "$PWD/tests/research/runtime_smoke.py:/check.py:ro" --entrypoint python evidence:smoke /check.py
+bash infra/check_image.sh evidence:smoke
 ```
 
-The [workflow](../.github/workflows/container.yml) runs these checks without AWS credentials. The image contains the licensed research snapshot, derived index and models. Store it only in an approved private location. The [dataset terms](DATASET_CARD.md) and [model terms](RESEARCH_SETUP.md) still apply. Rebuild from the same reviewed revision for release and verify the new image digest. Host package updates may change image bytes.
+Both GitHub workflows run the [same script](../infra/check_image.sh) before any AWS authentication. The script uses a read-only filesystem, isolated loopback, 3,008 MiB of memory, no extra swap and a 1.7 CPU limit. It exercises the image's handler and mounts the current [runtime checks](../tests/research/runtime_smoke.py) read-only, even for a pinned older application revision. The runtime client delivers five requests in sequence. A local Docker run cannot reproduce Lambda image loading or predict its cold-start time.
+
+The image contains the licensed research snapshot, derived index and models. Store it only in an approved private location. The [dataset terms](DATASET_CARD.md) and [model terms](RESEARCH_SETUP.md) still apply. Rebuild from the same reviewed revision for release and verify the new image digest. Host package updates may change image bytes.
 
 ## Authorized release
 
@@ -45,6 +46,19 @@ The [workflow](../.github/workflows/container.yml) runs these checks without AWS
 ```json
 {"corpus_id":"scifact","query":"Sleep deprivation impairs memory.","strategy":"hybrid","verifier":"v2","evidence_budget":20}
 ```
+
+### Verify the private release
+
+Use a synchronous client with a read timeout longer than the function timeout plus initialization time. Disable automatic retries during the check. After a lost response, inspect the platform reports before trying again. Distinguish the SDK request time from Lambda's execution duration. Record each timeout alongside successful requests.
+
+| Request | Required result |
+|---|---|
+| Readiness | 5,183 documents and the reviewed manifest and policy IDs |
+| Sample above, V1 and V2 separately | 20 hybrid candidates, a valid report digest and an abstention with no citations |
+| V2 with `Physical activity is associated with lower blood pressure.` | A citation to document 11071351, sentence index 4, with an exact source substring and verified hashes |
+| Same corpus field changed to `fixture` | Only `{"status":"error","code":"INVALID_REQUEST"}` |
+
+The second statement is a regression input. Its machine verdict is unreviewed. Validate the report ID over the canonical body without `report_id`, and validate the citation ID using the score returned by that runtime. When comparing different runtimes, check the span, document, sentence, offsets, quote hash and stance separately. Even a small score difference changes both IDs. Never copy raw claims, abstracts or reports into CI or operational logs.
 
 ## GitHub Actions release when CodeBuild has no capacity
 
