@@ -10,7 +10,7 @@ Start from the project root with `python -m evidencerag.api`. The process loads 
 | POST | /v1/answers | Query, routing trace, findings with citations, limitations, model revisions and report digest |
 | GET | /v1/evidence/{span_id} | Title, original text, sections, SHA-256, source URI and source version |
 | GET | /v1/reports/{report_id} | Identical report bytes for the requesting session. Add `?download=true` for attachment |
-| GET | /v1/experiments | Recorded retrieval results and an internal audit for matching policy IDs |
+| GET | /v1/experiments | Verified retrieval runs, V1 held-out confusion matrix and paired development outcomes when available |
 | POST | /v2/review | Optional second reading of one citation from this session |
 
 ```json
@@ -18,6 +18,14 @@ Start from the project root with `python -m evidencerag.api`. The process loads 
 ```
 
 POST this example to `/v1/answers` when using the synthetic corpus. For search replace `evidence_budget` (4–20, default 20) with `top_k` (1–20, default 10). Search slices a fixed 20-candidate list. Answers split the requested budget across planned steps. Both accept `bm25`, `dense`, `hybrid` (default) and `reranked`. Use 1–2,048 characters and at most four clauses or two explicit hops. Reports have status complete, partial or abstained. Inspect individual claims for conflict, contradiction, support, insufficient evidence or a retrieval-only reason. Offsets count Unicode code points from zero, end exclusive, in title + LF + abstract. The report ID hashes the canonical JSON body before the ID is attached.
+
+## Recorded experiments
+
+`runs` is always a list. Each run requires a reviewed canonical JSON digest, corpus and retrieval configuration. The optional `held_out` matrix requires the corresponding retrieval run and V1 policy. Rows are reference labels and columns are predictions. The optional `audit` requires a matching index, corpus, both policies, a matching retrieval configuration and the [paired aggregate](../experiments/decision-audit.json) bound to the original internal audit. Missing, oversized, malformed or changed records suppress affected results. The fixture returns an empty list of runs.
+
+For each audited version, `answered = joint + label_only + wrong` and `n = answered + abstained + conflicts`. Only `joint` requires both the correct direction and one complete annotated evidence group. The `complete` count also includes `complete_in_conflicts`. The top-level `accuracy_interval` gives the original paired accuracy change and 95% limits as proportions. `always_abstain_correct` gives the number of reference labels matched by always abstaining. See the [audit report](../experiments/DECISION_AUDIT.md) for denominators and limitations.
+
+The viewer limits historical decision counts beside reports to a single SciFact claim with hybrid search and a 20-document budget. The internal audit bypassed routing. Its rates describe historical inputs and do not calibrate the current prediction. Failure to load measurements leaves the report and its export intact. The [offline preview](../README.md#explore-the-recorded-results-offline) uses the same reviewed aggregates without loading a live model and requires all source files to match.
 
 ## V2 options
 

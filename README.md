@@ -3,19 +3,33 @@
 [![Offline retrieval checks](https://github.com/goatedAreeeb/EvidenceRag/actions/workflows/ci.yml/badge.svg)](https://github.com/goatedAreeeb/EvidenceRag/actions/workflows/ci.yml)
 [![Local evidence viewer](https://github.com/goatedAreeeb/EvidenceRag/actions/workflows/viewer.yml/badge.svg)](https://github.com/goatedAreeeb/EvidenceRag/actions/workflows/viewer.yml)
 
-EvidenceRAG searches 5,183 scientific abstracts and lets a reader check each suggested verdict against an exact quotation. Open the cited sentence in context, compare conflicting findings and export the evidence, search steps and model revisions as JSON.
+EvidenceRAG searches 5,183 scientific abstracts and shows the exact sentences behind a model's suggested verdict. Open the source in context, compare conflicting findings and export the citations, search steps and model revisions as JSON.
 
-**Check the original source before relying on a verdict.** A matching quotation can still be a poor basis for the conclusion. Open the highlighted sentence in context, rate the evidence and export your reading separately from the model's report.
+**How often did it get both the answer and the evidence right?** In a 150-claim internal comparison, V2 gave 83 support or contradiction answers. Just **23** matched the human verdict and contained a complete annotated rationale. Another 21 matched the label alone. The remaining 39 were wrong. Use it to inspect sources and check each interpretation.
+
+[Evidence audit](experiments/DECISION_AUDIT.md) · [Engineering review and priorities](docs/PORTFOLIO_REVIEW.md) · [Live local setup](#run-locally)
+
+## Explore the recorded results offline
+
+From a checkout with Python 3.12, run the following in PowerShell. No additional packages, weights, data downloads or server are required.
+
+```powershell
+$env:PYTHONPATH = 'src'
+python -m eval.preview
+Invoke-Item .\artifacts\EvidenceRAG.html
+```
+
+On macOS or Linux run `PYTHONPATH=src python -m eval.preview` and open the printed path. Switch between V1 and V2 to compare answer quality and abstentions. The separate 300-claim study covers V1 only. The offline file displays measured results. Use the [local viewer](#run-locally) to submit a new claim.
 
 ## V2 release candidate
 
-Select **V2 · Experimental** in the SciFact viewer to compare the trained verifier with V1. In a grouped development comparison V2 recovered a complete rationale in 33 of 86 evidence-bearing cases, up from 2. The overall accuracy difference was inconclusive. V1 remains the default. The [experiment report](experiments/V2_RESULTS.md) includes uncertainty, class errors, timings, alternative models and both Qwen runs.
+Select **V2 · Experimental** in the SciFact viewer to compare the trained verifier with V1. V2 recovered a complete rationale in 33 of 86 evidence-bearing cases, up from 2. Ten of those 33 V2 reports also cited the opposite stance and returned conflict. The overall accuracy difference was inconclusive. V1 remains the default. The [experiment report](experiments/V2_RESULTS.md) includes uncertainty, class errors, timings, alternative models and both Qwen runs.
 
 - [Local second reading](docs/V2_GUIDE.md) uses Ollama to flag disagreement without editing the original report. No hosted AI key is required.
 - [Private AWS inference](docs/PRIVATE_AWS.md) runs both policies through IAM-authenticated Lambda invocation. [Five warm checks passed](experiments/PRIVATE_INFERENCE.md) after two startup timeouts. The viewer remains on loopback.
 - The [original V1 study](experiments/GATE_6_EVALUATION.md) measured 84.6% document Recall@10 on 300 claims, 120 correct verdicts and 261 abstentions. Only 17 of 36 directional answers were right. These 300 questions are outside the V2 comparison.
 
-[Study and failure analysis](experiments/GATE_6_EVALUATION.md) · [Setup](docs/RESEARCH_SETUP.md) · [API](docs/API_CONTRACT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Browser checks and screenshots](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52072896210)
+[Study and failure analysis](experiments/GATE_6_EVALUATION.md) · [Setup](docs/RESEARCH_SETUP.md) · [API](docs/API_CONTRACT.md) · [Release checklist](docs/RELEASE_CHECKLIST.md) · [Browser checks and screenshots](https://github.com/goatedAreeeb/EvidenceRag/actions/runs/52634043397)
 
 ## Run locally
 

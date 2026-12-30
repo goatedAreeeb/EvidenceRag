@@ -71,7 +71,7 @@ The [Gate 1 run](../experiments/GATE_1_BM25.md) covers the filtered development 
 | ER-F07 | Inspect evidence | User can open the exact authorized text span and source metadata. | [Chrome source inspector](../tests/browser/viewer.py) |
 | ER-F08 | Export evidence dossier | Export is deterministic from the stored report and preserves provenance. | [Export identity and isolation](../tests/research/test_api.py) |
 | ER-F09 | Evaluate retrieval | Machine-readable Recall@K/nDCG results, ranking files and latency are generated. | [Retrieval audit](../tests/research/audit_run.py) |
-| ER-F10 | Evaluate verification | Evaluation contains support precision, recall/coverage, contradictions and failure examples. | [Held-out results and limitations](../experiments/GATE_6_EVALUATION.md) |
+| ER-F10 | Evaluate verification | Evaluation contains support precision, recall/coverage, contradictions and failure examples. | [Held-out results](../experiments/GATE_6_EVALUATION.md), [joint verdict and rationale replay](../experiments/DECISION_AUDIT.md) and [count reconciliation](../tests/unit/test_evidence_audit.py) |
 
 ## Nonfunctional verification
 
